@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="description" content="HushWord is a fast-paced, offline-ready word-guessing party game with English and Turkish card decks.">
+  <meta property="og:title" content="HushWord - Word Guessing Party Game">
+  <meta property="og:description" content="Describe the target word without saying the forbidden clues. Play offline with friends in English or Turkish.">
+  <meta property="og:type" content="website">
+  <meta name="theme-color" content="#020617">
+  <meta name="msapplication-navbutton-color" content="#020617">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="HushWord">
+
+  <title>HushWord</title>
+
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" type="image/svg+xml" href="icons/icon.svg">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+  <!-- 🚀 SPLASH SCREEN -->
+  <div id="splash-screen">
+    <div id="splash-logo">
+      <h1 id="splash-title" class="splash-title">HUSHWORD</h1>
+    </div>
+    <div class="splash-bar-container">
+      <div id="splash-bar-fill" class="splash-bar-fill"></div>
+    </div>
+  </div>
+
+  <!-- ⏱️ 3-2-1 COUNTDOWN OVERLAY -->
+  <div id="countdown-overlay" class="hidden">
+    <span id="countdown-team-title" class="countdown-team-title">
+      Red Team Get Ready!
+    </span>
+    <div id="countdown-number" class="countdown-number-text">
+      3
+    </div>
+  </div>
+
+  <!-- MAIN APPLICATION CONTAINER -->
+  <div id="app">
+
+    <!-- ⚙️ 1. SETUP / START SCREEN -->
+    <div id="screen-setup" class="screen">
+      <!-- Top HUSHWORD Header -->
+      <div class="setup-logo-container">
+        <h1 id="app-title-logo" class="setup-logo-title">HUSHWORD</h1>
+      </div>
+
+      <div class="setup-form-panel">
+        <!-- Language Selector -->
+        <div class="lang-selector-group">
+          <button id="btn-lang-tr" class="btn-lang" type="button">
+            <span>🇹🇷</span>
+            <span>Türkçe</span>
+          </button>
+          <button id="btn-lang-en" class="btn-lang active" type="button">
+            <span>🇬🇧</span>
+            <span>English</span>
+          </button>
+        </div>
+
+        <!-- 👥 SECTION 1: TEAMS -->
+        <div class="setup-section-card">
+          <div id="lbl-teams-title" class="section-title">TEAMS</div>
+          <div class="team-inputs-grid">
+            <div class="form-group team-input-group team-red-group">
+              <div class="team-label-row">
+                <span class="team-dot team-dot-red"></span>
+                <label id="lbl-team1" for="team1-name">Team 1 Name</label>
+              </div>
+              <input type="text" id="team1-name" value="" placeholder="Red Team" maxlength="20" autocomplete="off">
+            </div>
+            <div class="form-group team-input-group team-blue-group">
+              <div class="team-label-row">
+                <span class="team-dot team-dot-blue"></span>
+                <label id="lbl-team2" for="team2-name">Team 2 Name</label>
+              </div>
+              <input type="text" id="team2-name" value="" placeholder="Blue Team" maxlength="20" autocomplete="off">
+            </div>
+          </div>
+        </div>
+
+        <!-- 🎮 SECTION 2: GAME SETTINGS -->
+        <div class="setup-section-card">
+          <div id="lbl-game-settings" class="section-title">GAME SETTINGS</div>
+
+          <!-- Turn Duration: 15s to 120s step 15, 135=Infinite, default 60s -->
+          <div class="form-group">
+            <div class="slider-row-label">
+              <label id="lbl-turn-time" for="input-time">Turn Duration</label>
+              <span id="time-val" class="slider-val-badge slider-val-amber">60 seconds</span>
+            </div>
+            <div class="range-slider-wrapper">
+              <input type="range" id="input-time" min="15" max="135" step="15" value="60">
+            </div>
+          </div>
+
+          <!-- Total Rounds: 1 to 20 step 1, 21=Infinite, default 10 Rounds -->
+          <div class="form-group">
+            <div class="slider-row-label">
+              <label id="lbl-total-rounds" for="input-rounds">Total Rounds</label>
+              <span id="rounds-val" class="slider-val-badge slider-val-amber">10 Rounds</span>
+            </div>
+            <div class="range-slider-wrapper">
+              <input type="range" id="input-rounds" min="1" max="21" step="1" value="10">
+            </div>
+          </div>
+
+          <!-- Pass Limit: 0 to 10 step 1, 11=Infinite, default 3 Passes -->
+          <div class="form-group">
+            <div class="slider-row-label">
+              <label id="lbl-pass-limit" for="input-pass-limit">Pass Limit Per Turn</label>
+              <span id="pass-limit-val" class="slider-val-badge slider-val-amber">3 Passes</span>
+            </div>
+            <div class="range-slider-wrapper">
+              <input type="range" id="input-pass-limit" min="0" max="11" step="1" value="3">
+            </div>
+          </div>
+
+          <!-- Forbidden Word Penalty: Stepper (0-10, default 1) -->
+          <div class="form-group">
+            <div class="slider-row-label">
+              <label id="lbl-tabu-penalty" for="input-tabu-penalty">Forbidden Word Penalty</label>
+              <span id="tabu-penalty-val" class="slider-val-badge slider-val-red">-1 Points</span>
+            </div>
+            <div class="stepper-container">
+              <button type="button" id="btn-penalty-minus" class="stepper-btn stepper-btn-minus" title="Decrease penalty points">
+                <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><line x1="5" y1="12" x2="19" y2="12"/></svg>
+              </button>
+              <div class="stepper-input-wrapper">
+                <input type="number" id="input-tabu-penalty" class="stepper-input" min="0" max="10" step="1" value="1" inputmode="numeric">
+              </div>
+              <button type="button" id="btn-penalty-plus" class="stepper-btn stepper-btn-plus" title="Increase penalty points">
+                <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 🔊 SECTION 3: AUDIO & HAPTICS SETTINGS -->
+        <div class="setup-section-card settings-toggles-container">
+          <div class="toggle-row">
+            <div class="toggle-label-group">
+              <span class="toggle-icon">🔊</span>
+              <span id="lbl-sound-toggle" class="toggle-label-text">Sound Effects</span>
+            </div>
+            <label id="lbl-toggle-sound-setup" class="switch-toggle" for="toggle-sound-setup" title="Toggle sound effects">
+              <input type="checkbox" id="toggle-sound-setup" class="toggle-sound-input" checked>
+              <span class="slider-toggle"></span>
+            </label>
+          </div>
+
+          <div class="toggle-row">
+            <div class="toggle-label-group">
+              <span class="toggle-icon">📳</span>
+              <span id="lbl-haptics-toggle" class="toggle-label-text">Haptic Feedback</span>
+            </div>
+            <label id="lbl-toggle-haptics-setup" class="switch-toggle" for="toggle-haptics-setup" title="Toggle haptic feedback">
+              <input type="checkbox" id="toggle-haptics-setup" class="toggle-haptics-input" checked>
+              <span class="slider-toggle"></span>
+            </label>
+          </div>
+        </div>
+
+        <!-- 🃏 SECTION 4: DECK STATUS & RESET -->
+        <div class="deck-info-box">
+          <span class="deck-info-text"><span id="lbl-remaining-cards">Remaining Cards:</span> <span id="deck-remaining-count" class="deck-info-count">-</span></span>
+          <button id="btn-reset-deck" class="btn-reset-deck" title="Reset played card history">Reset Deck</button>
+        </div>
+
+        <!-- 📲 PWA Install Banner (Automatically shown on supported devices) -->
+        <div id="pwa-install-banner" class="pwa-install-banner hidden">
+          <div class="pwa-banner-content">
+            <div class="pwa-banner-icon">
+              <svg class="icon-md" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                <polyline points="7 10 12 15 17 10"/>
+                <line x1="12" y1="15" x2="12" y2="3"/>
+              </svg>
+            </div>
+            <div class="pwa-banner-text-col">
+              <span id="pwa-install-title" class="pwa-install-title">Install App on Device</span>
+              <p id="pwa-install-desc" class="pwa-install-desc">Add to home screen for full-screen offline gameplay.</p>
+            </div>
+          </div>
+          <button id="btn-pwa-install" class="btn-pwa-install-action" type="button">
+            <span id="pwa-install-btn-text">Add to Home Screen</span>
+          </button>
+        </div>
+      </div>
+
+      <button id="btn-start-game" class="btn btn-primary">
+        <svg class="icon-sm" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+        <span id="btn-start-game-text">Start Game</span>
+      </button>
+    </div>
+
+    <!-- 🚩 2. TURN READY SCREEN -->
+    <div id="screen-ready" class="screen hidden">
+      <div class="ready-header">
+        <span id="ready-round-badge" class="ready-round-badge">
+          Round 1 / 3
+        </span>
+        <h2 id="ready-team-name" class="ready-team-title">Red Team</h2>
+        <p id="ready-subtitle" class="ready-subtitle">Your turn! The describer should take the device.</p>
+      </div>
+
+      <!-- Scoreboard -->
+      <div class="ready-scoreboard">
+        <div class="panel ready-score-box ready-score-box-red">
+          <p id="ready-score-team1-label" class="ready-score-label-red truncate">Red Team</p>
+          <p id="ready-score-team1" class="ready-score-num">0</p>
+        </div>
+        <div class="panel ready-score-box ready-score-box-blue">
+          <p id="ready-score-team2-label" class="ready-score-label-blue truncate">Blue Team</p>
+          <p id="ready-score-team2" class="ready-score-num">0</p>
+        </div>
+      </div>
+
+      <button id="btn-start-turn" class="btn btn-green">
+        <svg class="icon-sm" viewBox="0 0 24 24" fill="currentColor"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+        <span id="btn-start-turn-text">Start Timer</span>
+      </button>
+    </div>
+
+    <!-- 🎴 3. ACTIVE GAMEPLAY SCREEN -->
+    <div id="screen-play" class="screen hidden">
+
+      <!-- Top Header Bar & Timer -->
+      <div class="panel play-header-bar">
+        <div class="play-team-info">
+          <span id="play-team-badge" class="play-team-dot"></span>
+          <span id="play-team-name" class="play-team-name-text truncate">Red Team</span>
+        </div>
+
+        <div class="play-controls-group">
+          <!-- End Turn (Shown in infinite duration mode) -->
+          <button id="btn-finish-turn" class="btn-finish-turn hidden" title="End Turn">
+            <span id="btn-finish-turn-text">End Turn</span>
+          </button>
+
+          <!-- Pause Button -->
+          <button id="btn-pause" class="btn-pause-toggle" title="Pause Game">
+            <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="6" y="4" width="4" height="16"/>
+              <rect x="14" y="4" width="4" height="16"/>
+            </svg>
+          </button>
+
+          <!-- Timer Box -->
+          <div id="timer-box" class="timer-box-container">
+            <svg class="timer-svg-bg" viewBox="0 0 96 42">
+              <rect x="2" y="2" width="92" height="38" rx="12" ry="12" fill="none" stroke="#1e293b" stroke-width="2.5" />
+              <rect id="timer-border" x="2" y="2" width="92" height="38" rx="12" ry="12" fill="none" stroke="#facc15" stroke-width="2.5" stroke-linecap="round" class="timer-rect" />
+            </svg>
+            <div class="timer-content-row">
+              <svg id="timer-icon" class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="10"/>
+                <polyline points="12 6 12 12 16 14"/>
+              </svg>
+              <span id="play-timer" class="timer-text-num">60</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Live Turn Stats Bar -->
+      <div class="turn-stats-grid">
+        <div class="stat-chip-green">
+          <span id="lbl-stat-correct">Correct</span>: <span id="stat-correct">0</span>
+        </div>
+        <div class="stat-chip-red">
+          <span id="lbl-stat-tabu">Forbidden</span>: <span id="stat-tabu">0</span>
+        </div>
+        <div class="stat-chip-amber">
+          <span id="lbl-stat-pass">Passes Left</span>: <span id="stat-pass">3</span>
+        </div>
+      </div>
+
+      <!-- CARD VIEW -->
+      <div id="card-container" class="card-main-container">
+
+        <!-- Pause Overlay -->
+        <div id="pause-overlay" class="pause-overlay-card hidden">
+          <div class="pause-icon-circle">
+            <svg class="icon-md" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="10"/>
+              <line x1="10" y1="15" x2="10" y2="9"/>
+              <line x1="14" y1="15" x2="14" y2="9"/>
+            </svg>
+          </div>
+          <h3 id="pause-title" class="pause-title">Game Paused</h3>
+          <p id="pause-subtitle" class="pause-subtitle">Cards hidden. Resume when you are ready.</p>
+
+          <!-- ⏸️ Quick Audio & Haptics Controls -->
+          <div class="pause-settings-card">
+            <div class="pause-toggle-row">
+              <span class="toggle-label-group">
+                <span class="toggle-icon">🔊</span>
+                <span id="lbl-pause-sound" class="toggle-label-text">Sound</span>
+              </span>
+              <label id="lbl-toggle-sound-pause" class="switch-toggle" for="toggle-sound-pause" title="Toggle sound">
+                <input type="checkbox" id="toggle-sound-pause" class="toggle-sound-input" checked>
+                <span class="slider-toggle"></span>
+              </label>
+            </div>
+
+            <div class="pause-toggle-row">
+              <span class="toggle-label-group">
+                <span class="toggle-icon">📳</span>
+                <span id="lbl-pause-haptics" class="toggle-label-text">Haptics</span>
+              </span>
+              <label id="lbl-toggle-haptics-pause" class="switch-toggle" for="toggle-haptics-pause" title="Toggle haptics">
+                <input type="checkbox" id="toggle-haptics-pause" class="toggle-haptics-input" checked>
+                <span class="slider-toggle"></span>
+              </label>
+            </div>
+          </div>
+
+          <div class="pause-actions-col">
+            <button id="btn-resume" class="btn btn-green">
+              <svg class="icon-sm" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+              <span id="btn-resume-text">Resume</span>
+            </button>
+            <button id="btn-main-menu" class="btn btn-main-menu">
+              <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>
+                <polyline points="9 22 9 12 15 12 15 22"/>
+              </svg>
+              <span id="btn-main-menu-text">Main Menu</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Card Content (Including Undo Button) -->
+        <div id="card-card" class="panel card-shadow card-card-body">
+
+          <!-- Card Top Bar: Undo Button -->
+          <div class="card-top-bar">
+            <button id="btn-undo" class="btn-undo disabled" title="Undo the last action and pause the timer">
+              <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="1 4 1 10 7 10"/>
+                <path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/>
+              </svg>
+              <span id="btn-undo-text">Undo</span>
+            </button>
+          </div>
+
+          <!-- Target Word Container -->
+          <div class="card-target-word-box">
+            <h2 id="card-word" class="card-target-word-text">CHEF</h2>
+          </div>
+
+          <!-- Forbidden Words List -->
+          <div id="card-forbidden" class="card-forbidden-list">
+            <!-- Populated by JS -->
+          </div>
+
+        </div>
+      </div>
+
+      <!-- ACTION BUTTONS -->
+      <div class="btn-action-group">
+        <button id="btn-tabu" class="btn btn-action btn-tabu">
+          <svg class="icon-md" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="10"/>
+            <line x1="15" y1="9" x2="9" y2="15"/>
+            <line x1="9" y1="9" x2="15" y2="15"/>
+          </svg>
+          <span id="label-tabu-btn">FORBIDDEN (-1)</span>
+        </button>
+
+        <button id="btn-pass" class="btn btn-action btn-pass">
+          <svg class="icon-md" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="5 4 15 12 5 20 5 4"/>
+            <line x1="19" y1="5" x2="19" y2="19"/>
+          </svg>
+          <span id="label-pass-btn">PASS (3)</span>
+        </button>
+
+        <button id="btn-correct" class="btn btn-action btn-correct">
+          <svg class="icon-md" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>
+            <polyline points="22 4 12 14.01 9 11.01"/>
+          </svg>
+          <span id="label-correct-btn">CORRECT (+1)</span>
+        </button>
+      </div>
+
+    </div>
+
+    <!-- 📊 4. TURN SUMMARY SCREEN -->
+    <div id="screen-summary" class="screen hidden">
+      <div class="summary-header">
+        <h2 id="summary-title" class="summary-title">Turn Complete!</h2>
+        <p id="summary-team-title" class="summary-team-subtitle">Red Team Results</p>
+      </div>
+
+      <!-- Net Score Card -->
+      <div class="panel summary-net-box">
+        <span id="summary-net-label" class="summary-net-label">Net Points Earned This Turn</span>
+        <p id="summary-net-score" class="summary-net-score-num">+5</p>
+      </div>
+
+      <!-- Turn History Details -->
+      <div class="panel summary-history-panel">
+        <div class="summary-history-header">
+          <span id="summary-history-title" class="summary-history-title">Played Words:</span>
+          <span id="summary-hint-text" class="summary-hint-text">Click buttons to adjust results</span>
+        </div>
+        <div id="summary-history-list" class="summary-history-list">
+          <!-- Populated by JS -->
+        </div>
+      </div>
+
+      <!-- Next Turn Button -->
+      <button id="btn-next-turn" class="btn btn-blue">
+        <span id="btn-next-turn-text">Next Turn</span>
+        <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="5" y1="12" x2="19" y2="12"/>
+          <polyline points="12 5 19 12 12 19"/>
+        </svg>
+      </button>
+    </div>
+
+    <!-- 🏆 5. GAME OVER SCREEN -->
+    <div id="screen-gameover" class="screen gameover-container hidden">
+      <div>
+        <div class="gameover-trophy-circle">
+          <svg class="icon-xl" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M6 9H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h2"/>
+            <path d="M18 9h2a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2h-2"/>
+            <path d="M4 22h16"/>
+            <path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/>
+            <path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/>
+            <path d="M18 2H6v7a6 6 0 0 0 12 0V2z"/>
+          </svg>
+        </div>
+        <h2 id="gameover-title" class="gameover-title">Game Over!</h2>
+        <p id="gameover-winner-text" class="gameover-winner-banner">🏆 Red Team Won!</p>
+      </div>
+
+      <!-- Final Scoreboard -->
+      <div class="panel gameover-scores-list">
+        <div id="lbl-final-scores" class="panel-header-title">FINAL SCORES</div>
+        <div id="gameover-scores" class="gameover-scores-list">
+          <!-- Populated by JS -->
+        </div>
+      </div>
+
+      <button id="btn-restart" class="btn btn-green">
+        <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="1 4 1 10 7 10"/>
+          <path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/>
+        </svg>
+        <span id="btn-restart-text">Start New Game</span>
+      </button>
+    </div>
+
+  </div>
+
+  <script src="i18n.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

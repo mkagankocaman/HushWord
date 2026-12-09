@@ -1,0 +1,30 @@
+{
+  "name": "hushword",
+  "version": "1.0.0",
+  "description": "A fast-paced, offline-ready word-guessing party game built with zero-dependency Vanilla HTML5, CSS3, and ES6 JavaScript.",
+  "private": false,
+  "license": "MIT",
+  "author": "mkagankocaman",
+  "homepage": "https://hushhword.vercel.app",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/mkagankocaman/hushword.git"
+  },
+  "bugs": {
+    "url": "https://github.com/mkagankocaman/hushword/issues"
+  },
+  "keywords": [
+    "word-game",
+    "party-game",
+    "pwa",
+    "offline-first",
+    "vanilla-js",
+    "hushword",
+    "capacitor"
+  ],
+  "scripts": {
+    "dev": "python3 -m http.server 8000",
+    "validate": "node scripts/validate_decks.mjs",
+    "build:mobile": "node scripts/build_mobile.mjs"
+  }
+}
