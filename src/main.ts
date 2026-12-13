@@ -34,6 +34,7 @@ import {
   showCardOnPlay,
   updatePlayPauseIndicator,
   updatePlayStatsUI,
+  updatePlayTimerState,
   updatePlayTimerUI,
 } from './ui/screens/play';
 import { initReadyScreen, renderReadyScreen } from './ui/screens/ready';
@@ -210,7 +211,10 @@ async function bootstrap(): Promise<void> {
       updatePlayStatsUI();
     },
     onTimerTick: (timeLeft, duration) => {
-      updatePlayTimerUI(timeLeft, duration);
+      updatePlayTimerUI(timeLeft, duration, true);
+    },
+    onTimerStateChange: (state, remainingMs, durationMs) => {
+      updatePlayTimerState(state, remainingMs, durationMs);
     },
     onPauseChange: (isPaused, reason) => {
       updatePlayPauseIndicator(isPaused, reason);

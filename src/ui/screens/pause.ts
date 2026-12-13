@@ -1,5 +1,6 @@
 import { animate } from 'motion';
 import { soundManager } from '../../audio/SoundManager';
+import { getCurrentDescriber } from '../../game/turn';
 import { t } from '../../i18n';
 import { haptics } from '../../platform/haptics';
 import { gameState } from '../../state/gameState';
@@ -83,14 +84,25 @@ export function applyPauseLanguage(): void {
 function updatePauseCardSnapshot(): void {
   const activeTeam = gameState.teams[gameState.currentTeamIndex];
 
-  const teamDot = document.getElementById('pause-team-dot');
-  if (teamDot) {
-    teamDot.classList.toggle('team-dot-a', gameState.currentTeamIndex === 0);
-    teamDot.classList.toggle('team-dot-b', gameState.currentTeamIndex === 1);
+  const teamPill = document.getElementById('pause-team-pill');
+  if (teamPill) {
+    teamPill.dataset.team = String(gameState.currentTeamIndex);
   }
 
   const teamNameEl = document.getElementById('pause-team-name');
-  if (teamNameEl) teamNameEl.textContent = activeTeam.name;
+  if (teamNameEl) teamNameEl.textContent = activeTeam?.name ?? '';
+
+  const describer = getCurrentDescriber();
+  const describerPill = document.getElementById('pause-describer-pill');
+  const describerName = document.getElementById('pause-describer-name');
+  if (describerPill && describerName) {
+    if (describer) {
+      describerName.textContent = describer.name;
+      describerPill.classList.remove('hidden');
+    } else {
+      describerPill.classList.add('hidden');
+    }
+  }
 
   const isInfinite = gameState.turnDuration === Infinity || gameState.timeLeft === Infinity;
   const timeValEl = document.getElementById('pause-time-value');
@@ -103,15 +115,31 @@ function updatePauseCardSnapshot(): void {
     timeUnitEl.textContent = isInfinite ? t('infinite') : t('secondsUnit');
   }
 
-  const t1Name = document.getElementById('pause-score-team1-name');
-  const t1Val = document.getElementById('pause-score-team1-val');
-  const t2Name = document.getElementById('pause-score-team2-name');
-  const t2Val = document.getElementById('pause-score-team2-val');
+  const scoresRow = document.getElementById('pause-scores-row');
+  if (scoresRow) {
+    scoresRow.textContent = '';
+    gameState.teams.forEach((team, idx) => {
+      const item = document.createElement('div');
+      item.className = 'pause-score-item';
+      item.dataset.team = String(idx);
 
-  if (t1Name) t1Name.textContent = gameState.teams[0].name;
-  if (t1Val) t1Val.textContent = String(gameState.teams[0].score);
-  if (t2Name) t2Name.textContent = gameState.teams[1].name;
-  if (t2Val) t2Val.textContent = String(gameState.teams[1].score);
+      const dot = document.createElement('span');
+      dot.className = 'team-dot team-dot-scoped';
+
+      const nameEl = document.createElement('span');
+      nameEl.className = 'pause-score-team truncate';
+      nameEl.textContent = team.name;
+
+      const scoreEl = document.createElement('span');
+      scoreEl.className = 'pause-score-num';
+      scoreEl.textContent = String(team.score);
+
+      item.appendChild(dot);
+      item.appendChild(nameEl);
+      item.appendChild(scoreEl);
+      scoresRow.appendChild(item);
+    });
+  }
 }
 
 export function showPauseOverlay(): void {

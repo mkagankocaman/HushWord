@@ -2,6 +2,7 @@ import { Undo2, createElement as createLucideElement } from 'lucide';
 import { animate } from 'motion';
 import type { Card, SwipeDir } from '../../types';
 import { EdgeGlow } from './EdgeGlow';
+import { fitCardWord, renderWordTokens } from './fitText';
 import {
   type RunningAnimation,
   SwipeController,
@@ -43,6 +44,8 @@ interface CardNodeRefs {
   root: HTMLDivElement;
   front: HTMLDivElement;
   backFace: HTMLDivElement | null;
+  wordRegion: HTMLDivElement;
+  wordEl: HTMLHeadingElement;
   undoBtn: HTMLButtonElement;
   undoLabel: HTMLSpanElement;
   stamp: HTMLSpanElement;
@@ -76,6 +79,8 @@ export class CardStack {
   private advanceRevealTimer: number | null = null;
   private advanceUnlockTimer: number | null = null;
   private noPassClearTimer: number | null = null;
+  private refitRafId: number | null = null;
+  private resizeObserver: ResizeObserver | null = null;
 
   private activeEntranceAnim: RunningAnimation | null = null;
   private activeNudgeAnim: RunningAnimation | null = null;
@@ -141,6 +146,25 @@ export class CardStack {
         this.handleCommittedFlyOut(cardEl, dir, from, velocity);
       },
     });
+
+    // Re-fit active card word once web fonts finish loading (e.g. Fraunces Variable).
+    if (typeof document !== 'undefined' && document.fonts?.ready) {
+      void document.fonts.ready.then(() => {
+        if (!this.destroyed) {
+          this.scheduleRefitTopCard();
+        }
+      });
+    }
+
+    // Re-fit active card word cleanly when the deck container or viewport resizes.
+    if (typeof ResizeObserver !== 'undefined') {
+      this.resizeObserver = new ResizeObserver(() => {
+        this.scheduleRefitTopCard();
+      });
+      this.resizeObserver.observe(this.stageEl);
+    }
+    window.addEventListener('resize', this.handleViewportResize);
+    window.addEventListener('orientationchange', this.handleViewportResize);
   }
 
   /**
@@ -179,6 +203,7 @@ export class CardStack {
     const nextRefs = this.createCardElement(card, withCoverBack);
     this.topCard = nextRefs;
     this.stageEl.appendChild(nextRefs.root);
+    fitCardWord(nextRefs.wordEl, nextRefs.wordRegion);
     this.swipeController.attach(nextRefs.root);
 
     if (mode === 'advance') {
@@ -298,6 +323,14 @@ export class CardStack {
   destroy(): void {
     this.destroyed = true;
     this.clearTimers();
+    if (this.refitRafId !== null) {
+      window.cancelAnimationFrame(this.refitRafId);
+      this.refitRafId = null;
+    }
+    this.resizeObserver?.disconnect();
+    this.resizeObserver = null;
+    window.removeEventListener('resize', this.handleViewportResize);
+    window.removeEventListener('orientationchange', this.handleViewportResize);
     this.stopTopAnimations();
     this.stopDeckShiftAnimations();
     for (const anim of this.exitingAnims) {
@@ -309,6 +342,20 @@ export class CardStack {
     this.flyLayerEl.remove();
     this.topCard = null;
     this.containerEl.textContent = '';
+  }
+
+  private readonly handleViewportResize = (): void => {
+    this.scheduleRefitTopCard();
+  };
+
+  private scheduleRefitTopCard(): void {
+    if (this.destroyed || !this.topCard || this.refitRafId !== null) return;
+    this.refitRafId = window.requestAnimationFrame(() => {
+      this.refitRafId = null;
+      if (!this.destroyed && this.topCard) {
+        fitCardWord(this.topCard.wordEl, this.topCard.wordRegion);
+      }
+    });
   }
 
   private handleCommittedFlyOut(
@@ -675,12 +722,7 @@ export class CardStack {
 
     const wordEl = document.createElement('h2');
     wordEl.className = 'card-word';
-    if (card.word.length > 20) {
-      wordEl.classList.add('card-word--xlong');
-    } else if (card.word.length > 13) {
-      wordEl.classList.add('card-word--long');
-    }
-    wordEl.textContent = card.word;
+    renderWordTokens(wordEl, card.word);
     wordRegion.appendChild(wordEl);
 
     const divider = document.createElement('div');
@@ -716,7 +758,16 @@ export class CardStack {
       root.appendChild(backFace);
     }
 
-    const refs: CardNodeRefs = { root, front, backFace, undoBtn, undoLabel, stamp };
+    const refs: CardNodeRefs = {
+      root,
+      front,
+      backFace,
+      wordRegion,
+      wordEl,
+      undoBtn,
+      undoLabel,
+      stamp,
+    };
     this.syncUndoButton(refs);
     return refs;
   }

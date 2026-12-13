@@ -1,10 +1,12 @@
+import type { TimerRunState } from '../types';
 import { soundManager } from '../audio/SoundManager';
 import { haptics } from '../platform/haptics';
 import { gameState } from '../state/gameState';
 
 export interface TurnTimerCallbacks {
-  onTick: (timeLeft: number, duration: number) => void;
+  onTick: (timeLeft: number, duration: number, remainingMs: number) => void;
   onTimeUp: () => void;
+  onStateChange?: (state: TimerRunState, remainingMs: number, durationMs: number) => void;
 }
 
 export interface CountdownCallbacks {
@@ -15,11 +17,47 @@ export interface CountdownCallbacks {
 let turnTimerId: ReturnType<typeof setInterval> | null = null;
 let countdownTimerId: ReturnType<typeof setInterval> | null = null;
 
-export function stopTurnTimer(): void {
+function clearTurnInterval(): void {
   if (turnTimerId !== null) {
     clearInterval(turnTimerId);
     turnTimerId = null;
   }
+}
+
+export function stopTurnTimer(
+  onStateChange?: TurnTimerCallbacks['onStateChange'],
+): void {
+  clearTurnInterval();
+  const durationMs =
+    gameState.turnDuration === Infinity ? Infinity : gameState.turnDuration * 1000;
+  onStateChange?.('stopped', 0, durationMs);
+}
+
+/**
+ * Freezes exact remaining milliseconds at pause/undo so resuming never grants
+ * rounded-up fractional seconds and the linear TimerRing resumes seamlessly.
+ */
+export function pauseTurnTimer(
+  onStateChange?: TurnTimerCallbacks['onStateChange'],
+): number {
+  const wasRunning = turnTimerId !== null;
+  clearTurnInterval();
+
+  if (gameState.turnDuration === Infinity || gameState.remainingMs === Infinity) {
+    gameState.remainingMs = Infinity;
+    gameState.timeLeft = Infinity;
+    onStateChange?.('infinite', Infinity, Infinity);
+    return Infinity;
+  }
+
+  if (wasRunning && gameState.turnEndTime > 0) {
+    gameState.remainingMs = Math.max(0, gameState.turnEndTime - Date.now());
+    gameState.timeLeft = Math.ceil(gameState.remainingMs / 1000);
+  }
+
+  const durationMs = gameState.turnDuration * 1000;
+  onStateChange?.('paused', gameState.remainingMs, durationMs);
+  return gameState.remainingMs;
 }
 
 export function stopCountdown(): void {
@@ -30,25 +68,44 @@ export function stopCountdown(): void {
 }
 
 export function startTurnTimer(callbacks: TurnTimerCallbacks): void {
-  stopTurnTimer();
+  clearTurnInterval();
 
-  if (gameState.turnDuration === Infinity || gameState.timeLeft === Infinity) {
-    callbacks.onTick(Infinity, Infinity);
+  if (
+    gameState.turnDuration === Infinity ||
+    gameState.remainingMs === Infinity ||
+    gameState.timeLeft === Infinity
+  ) {
+    gameState.remainingMs = Infinity;
+    gameState.timeLeft = Infinity;
+    callbacks.onStateChange?.('infinite', Infinity, Infinity);
+    callbacks.onTick(Infinity, Infinity, Infinity);
     return;
   }
 
-  gameState.turnEndTime = Date.now() + gameState.timeLeft * 1000;
+  const durationMs = gameState.turnDuration * 1000;
+  const startRemainingMs =
+    Number.isFinite(gameState.remainingMs) && gameState.remainingMs >= 0
+      ? gameState.remainingMs
+      : Math.max(0, gameState.timeLeft * 1000);
+
+  gameState.remainingMs = startRemainingMs;
+  gameState.turnEndTime = Date.now() + startRemainingMs;
+  gameState.timeLeft = Math.max(0, Math.ceil(startRemainingMs / 1000));
   gameState.lastTickedSecond = gameState.timeLeft;
-  callbacks.onTick(gameState.timeLeft, gameState.turnDuration);
+
+  callbacks.onStateChange?.('running', startRemainingMs, durationMs);
+  callbacks.onTick(gameState.timeLeft, gameState.turnDuration, startRemainingMs);
 
   turnTimerId = setInterval(() => {
     if (gameState.isPaused) return;
 
-    const remaining = Math.max(0, Math.ceil((gameState.turnEndTime - Date.now()) / 1000));
+    const remainingMs = Math.max(0, gameState.turnEndTime - Date.now());
+    gameState.remainingMs = remainingMs;
+    const remaining = Math.max(0, Math.ceil(remainingMs / 1000));
 
     if (remaining !== gameState.timeLeft) {
       gameState.timeLeft = remaining;
-      callbacks.onTick(remaining, gameState.turnDuration);
+      callbacks.onTick(remaining, gameState.turnDuration, remainingMs);
 
       if (gameState.lastTickedSecond !== remaining) {
         gameState.lastTickedSecond = remaining;
@@ -62,8 +119,11 @@ export function startTurnTimer(callbacks: TurnTimerCallbacks): void {
       }
     }
 
-    if (gameState.timeLeft <= 0) {
-      stopTurnTimer();
+    if (remainingMs <= 0 || gameState.timeLeft <= 0) {
+      clearTurnInterval();
+      gameState.remainingMs = 0;
+      gameState.timeLeft = 0;
+      callbacks.onStateChange?.('stopped', 0, durationMs);
       soundManager.playTimeUp();
       void haptics.trigger('timeup');
       callbacks.onTimeUp();

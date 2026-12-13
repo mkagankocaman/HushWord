@@ -1,5 +1,6 @@
 import { animate } from 'motion';
 import { startCountdown, stopCountdown } from '../../game/timer';
+import { getCurrentDescriber } from '../../game/turn';
 import { t } from '../../i18n';
 import { gameState } from '../../state/gameState';
 import { setReadyStartEnabled } from './ready';
@@ -27,6 +28,7 @@ export function runTurnCountdown(onComplete: () => void): void {
   const overlay = document.getElementById('countdown-overlay');
   const numberEl = document.getElementById('countdown-number');
   const teamTitle = document.getElementById('countdown-team-title');
+  const describerEl = document.getElementById('countdown-describer');
 
   if (!overlay || !numberEl || !teamTitle) {
     onComplete();
@@ -36,7 +38,17 @@ export function runTurnCountdown(onComplete: () => void): void {
   setReadyStartEnabled(false);
 
   const activeTeam = gameState.teams[gameState.currentTeamIndex];
-  teamTitle.textContent = t('getReadyTitle', activeTeam.name);
+  teamTitle.textContent = t('getReadyTitle', activeTeam?.name ?? '');
+
+  const describer = getCurrentDescriber();
+  if (describerEl) {
+    if (describer) {
+      describerEl.textContent = t('getReadyDescriber', describer.name);
+      describerEl.classList.remove('hidden');
+    } else {
+      describerEl.classList.add('hidden');
+    }
+  }
 
   overlay.classList.remove('hidden');
 

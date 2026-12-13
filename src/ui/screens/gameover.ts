@@ -1,10 +1,10 @@
 import { soundManager } from '../../audio/SoundManager';
-import { determineWinner } from '../../game/scoring';
+import { bestDescriber, rankTeams } from '../../game/scoring';
 import { t } from '../../i18n';
 import { haptics } from '../../platform/haptics';
 import { releaseWakeLock } from '../../platform/wakeLock';
 import { gameState } from '../../state/gameState';
-import { mountIcon } from '../icons';
+import { createIcon, mountIcon } from '../icons';
 
 export interface GameOverScreenCallbacks {
   onRestart: () => void;
@@ -24,8 +24,7 @@ export function initGameOverScreen(callbacks: GameOverScreenCallbacks): void {
 export function renderGameOverScreen(): void {
   void releaseWakeLock();
 
-  const [t1, t2] = gameState.teams;
-  const { winnerIndex, isDraw } = determineWinner(gameState.teams);
+  const { ranked, isDraw, winnerIndices } = rankTeams(gameState.teams);
 
   const emblem = document.getElementById('gameover-emblem');
   mountIcon(emblem, isDraw ? 'scale' : 'trophy');
@@ -35,10 +34,14 @@ export function renderGameOverScreen(): void {
 
   const winnerEl = document.getElementById('gameover-winner-text');
   if (winnerEl) {
-    if (winnerIndex === 0) {
-      winnerEl.textContent = t('winnerBanner', t1.name);
-    } else if (winnerIndex === 1) {
-      winnerEl.textContent = t('winnerBanner', t2.name);
+    if (!isDraw && winnerIndices.length === 1) {
+      winnerEl.textContent = t('winnerBanner', gameState.teams[winnerIndices[0]]?.name ?? '');
+    } else if (isDraw && winnerIndices.length < gameState.teams.length) {
+      const tiedNames = winnerIndices
+        .map((idx) => gameState.teams[idx]?.name ?? '')
+        .filter(Boolean)
+        .join(' & ');
+      winnerEl.textContent = t('drawTeamsBanner', tiedNames);
     } else {
       winnerEl.textContent = t('drawBanner');
     }
@@ -50,61 +53,149 @@ export function renderGameOverScreen(): void {
   const restartText = document.getElementById('btn-restart-text');
   if (restartText) restartText.textContent = t('newGameBtn');
 
+  // Best Describer trophy card (hidden cleanly when no team has participating players)
+  const bestCard = document.getElementById('gameover-best-describer');
+  const bestLabel = document.getElementById('lbl-best-describer-title');
+  const bestName = document.getElementById('best-describer-name');
+  const bestMeta = document.getElementById('best-describer-meta');
+  const bestScoreEl = document.getElementById('best-describer-score');
+
+  const best = bestDescriber(gameState.teams, gameState.tabuPenalty);
+  if (bestCard) {
+    if (best) {
+      if (bestLabel) bestLabel.textContent = t('bestDescriberTitle');
+      if (bestName) bestName.textContent = best.player.name;
+      if (bestMeta) bestMeta.textContent = best.teamName;
+      if (bestScoreEl) {
+        bestScoreEl.textContent =
+          best.netScore >= 0 ? `+${best.netScore}` : `${best.netScore}`;
+        bestScoreEl.classList.toggle('is-negative', best.netScore < 0);
+      }
+      bestCard.classList.remove('hidden');
+    } else {
+      bestCard.classList.add('hidden');
+    }
+  }
+
+  // Ranked N-team scoreboard with optional collapsible player stats
   const scoresContainer = document.getElementById('gameover-scores');
   if (!scoresContainer) return;
   scoresContainer.textContent = '';
 
-  const rows: Array<{
-    teamName: string;
-    score: number;
-    rowClass: string;
-    dotClass: string;
-    isWinner: boolean;
-  }> = [
-    {
-      teamName: t1.name,
-      score: t1.score,
-      rowClass: 'gameover-score-row-a',
-      dotClass: 'team-dot-a',
-      isWinner: winnerIndex === 0,
-    },
-    {
-      teamName: t2.name,
-      score: t2.score,
-      rowClass: 'gameover-score-row-b',
-      dotClass: 'team-dot-b',
-      isWinner: winnerIndex === 1,
-    },
-  ];
+  ranked.forEach((entry) => {
+    const card = document.createElement('div');
+    card.className = `gameover-score-card${entry.isWinner ? ' is-winner' : ''}`;
+    card.dataset.team = String(entry.teamIndex);
 
-  // Show winning team first if team 2 won
-  if (winnerIndex === 1) {
-    rows.reverse();
-  }
-
-  rows.forEach((entry) => {
     const row = document.createElement('div');
-    row.className = `gameover-score-row ${entry.rowClass}${entry.isWinner ? ' is-winner' : ''}`;
+    row.className = 'gameover-score-row';
 
     const nameWrap = document.createElement('div');
     nameWrap.className = 'gameover-team-wrap';
 
+    const rankEl = document.createElement('span');
+    rankEl.className = 'gameover-rank-badge';
+    rankEl.textContent = `#${entry.rank}`;
+
     const dot = document.createElement('span');
-    dot.className = `team-dot ${entry.dotClass}`;
+    dot.className = 'team-dot team-dot-scoped';
 
     const nameEl = document.createElement('span');
     nameEl.className = 'gameover-team-name truncate';
-    nameEl.textContent = entry.teamName;
+    nameEl.textContent = entry.team.name;
 
+    nameWrap.appendChild(rankEl);
     nameWrap.appendChild(dot);
     nameWrap.appendChild(nameEl);
 
+    const scoreRight = document.createElement('div');
+    scoreRight.className = 'gameover-score-right';
+
     const scoreEl = document.createElement('span');
     scoreEl.className = 'gameover-score-text';
-    scoreEl.textContent = `${entry.score} ${t('pointsSuffix')}`;
+    scoreEl.textContent = `${entry.team.score} ${t('pointsSuffix')}`;
+    scoreRight.appendChild(scoreEl);
 
     row.appendChild(nameWrap);
-    row.appendChild(scoreEl);
-    scoresContainer.appendChild(row);
+    row.appendChild(scoreRight);
+    card.appendChild(row);
+
+    if (entry.team.players.length > 0) {
+      const bodyId = `gameover-players-${entry.teamIndex}`;
+
+      const toggleBtn = document.createElement('button');
+      toggleBtn.type = 'button';
+      toggleBtn.className = 'gameover-players-toggle';
+      toggleBtn.setAttribute('aria-expanded', 'false');
+      toggleBtn.setAttribute('aria-controls', bodyId);
+
+      const toggleLabel = document.createElement('span');
+      toggleLabel.textContent = `${t('playerStatsTitle')} (${entry.team.players.length})`;
+
+      const chevron = document.createElement('span');
+      chevron.className = 'gameover-players-chevron';
+      chevron.appendChild(createIcon('chevronDown'));
+
+      toggleBtn.appendChild(toggleLabel);
+      toggleBtn.appendChild(chevron);
+
+      const body = document.createElement('div');
+      body.id = bodyId;
+      body.className = 'gameover-players-body';
+      body.setAttribute('aria-hidden', 'true');
+
+      const inner = document.createElement('div');
+      inner.className = 'gameover-players-inner';
+
+      entry.team.players.forEach((player) => {
+        const pRow = document.createElement('div');
+        pRow.className = 'gameover-player-row';
+
+        const pName = document.createElement('span');
+        pName.className = 'gameover-player-name truncate';
+        pName.textContent = player.name;
+
+        const pStats = document.createElement('div');
+        pStats.className = 'gameover-player-stats';
+
+        const statCorrect = document.createElement('span');
+        statCorrect.className = 'gameover-pstat gameover-pstat-correct';
+        statCorrect.appendChild(createIcon('check'));
+        statCorrect.append(String(player.stats.correct));
+
+        const statTabu = document.createElement('span');
+        statTabu.className = 'gameover-pstat gameover-pstat-tabu';
+        statTabu.appendChild(createIcon('x'));
+        statTabu.append(String(player.stats.tabu));
+
+        const statPass = document.createElement('span');
+        statPass.className = 'gameover-pstat gameover-pstat-pass';
+        statPass.appendChild(createIcon('skipForward'));
+        statPass.append(String(player.stats.pass));
+
+        pStats.appendChild(statCorrect);
+        pStats.appendChild(statTabu);
+        pStats.appendChild(statPass);
+
+        pRow.appendChild(pName);
+        pRow.appendChild(pStats);
+        inner.appendChild(pRow);
+      });
+
+      body.appendChild(inner);
+
+      toggleBtn.addEventListener('click', () => {
+        const expanded = card.classList.toggle('is-expanded');
+        toggleBtn.setAttribute('aria-expanded', String(expanded));
+        body.setAttribute('aria-hidden', String(!expanded));
+        soundManager.playUiTick();
+        void haptics.trigger('tick');
+      });
+
+      card.appendChild(toggleBtn);
+      card.appendChild(body);
+    }
+
+    scoresContainer.appendChild(card);
   });
 }

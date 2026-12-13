@@ -1,5 +1,5 @@
 /* ==========================================================================
-   HUSHWORD v2 — DESIGN TOKENS ("Warm Physical Tabletop")
+   HUSHWORD v2.3 — DESIGN TOKENS ("Warm Physical Tabletop")
    ========================================================================== */
 
 :root {
@@ -33,13 +33,27 @@
   --cta-strong: #a37839;
   --cta-ink: #231910;
 
-  /* Teams: Terracotta & Petrol/Sage */
+  /* 4-Team Tabletop Palette: Terracotta, Petrol, Sage Olive, Plum Berry */
   --team-a: #c8643b;
   --team-a-soft: rgba(200, 100, 59, 0.16);
   --team-a-border: rgba(200, 100, 59, 0.42);
+
   --team-b: #4f7f7a;
   --team-b-soft: rgba(79, 127, 122, 0.18);
   --team-b-border: rgba(79, 127, 122, 0.45);
+
+  --team-c: #8a9a5b;
+  --team-c-soft: rgba(138, 154, 91, 0.16);
+  --team-c-border: rgba(138, 154, 91, 0.44);
+
+  --team-d: #8a5a7c;
+  --team-d-soft: rgba(138, 90, 124, 0.18);
+  --team-d-border: rgba(138, 90, 124, 0.46);
+
+  /* Default scoped team variables */
+  --team-color: var(--team-a);
+  --team-soft: var(--team-a-soft);
+  --team-border: var(--team-a-border);
 
   /* Softened Organic Action Palette */
   --act-correct: #7fb069;
@@ -73,4 +87,29 @@
   --shadow-panel: 0 12px 28px -10px rgba(7, 4, 2, 0.6), 0 1px 0 rgba(243, 234, 216, 0.05) inset;
   --shadow-card: 0 24px 48px -14px rgba(5, 3, 1, 0.72), 0 4px 12px -2px rgba(5, 3, 1, 0.4);
   --shadow-btn: 0 6px 16px -4px rgba(7, 4, 2, 0.55);
+}
+
+/* Scoped N-team tokens via data-team="0..3" */
+[data-team='0'] {
+  --team-color: var(--team-a);
+  --team-soft: var(--team-a-soft);
+  --team-border: var(--team-a-border);
+}
+
+[data-team='1'] {
+  --team-color: var(--team-b);
+  --team-soft: var(--team-b-soft);
+  --team-border: var(--team-b-border);
+}
+
+[data-team='2'] {
+  --team-color: var(--team-c);
+  --team-soft: var(--team-c-soft);
+  --team-border: var(--team-c-border);
+}
+
+[data-team='3'] {
+  --team-color: var(--team-d);
+  --team-soft: var(--team-d-soft);
+  --team-border: var(--team-d-border);
 }

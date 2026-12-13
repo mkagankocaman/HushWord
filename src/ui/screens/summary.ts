@@ -9,6 +9,7 @@ import {
   hasDraftChanges,
   recalculateActiveTeamScore,
 } from '../../game/scoring';
+import { getCurrentDescriber } from '../../game/turn';
 import { t } from '../../i18n';
 import { haptics } from '../../platform/haptics';
 import { gameState } from '../../state/gameState';
@@ -339,9 +340,12 @@ export function renderSummaryScreen(): void {
   applySummaryLanguage();
 
   const activeTeam = gameState.teams[gameState.currentTeamIndex];
+  const describer = getCurrentDescriber();
   const teamTitle = document.getElementById('summary-team-title');
-  if (teamTitle) {
-    teamTitle.textContent = t('summaryTeamSubtitle', activeTeam.name);
+  if (teamTitle && activeTeam) {
+    teamTitle.textContent = describer
+      ? t('summaryTeamDescriberSubtitle', activeTeam.name, describer.name)
+      : t('summaryTeamSubtitle', activeTeam.name);
   }
 
   updateSummaryOverview(false);

@@ -39,6 +39,7 @@
   <div id="countdown-overlay" class="countdown-overlay hidden" role="dialog" aria-modal="true" aria-live="assertive">
     <div class="countdown-content">
       <span id="countdown-team-title" class="countdown-team-title">Team 1 Get Ready!</span>
+      <span id="countdown-describer" class="countdown-describer hidden"></span>
       <div id="countdown-number" class="countdown-number-text">3</div>
     </div>
   </div>
@@ -54,9 +55,14 @@
             <h3 id="pause-title" class="pause-title">Game Paused</h3>
           </div>
 
-          <div class="pause-team-pill">
-            <span id="pause-team-dot" class="team-dot"></span>
+          <div id="pause-team-pill" class="pause-team-pill" data-team="0">
+            <span id="pause-team-dot" class="team-dot team-dot-scoped"></span>
             <span id="pause-team-name" class="pause-team-name truncate">Team 1</span>
+          </div>
+
+          <div id="pause-describer-pill" class="pause-describer-pill hidden">
+            <span class="btn-icon-xs" data-icon="mic"></span>
+            <span id="pause-describer-name" class="truncate"></span>
           </div>
 
           <div class="pause-time-display">
@@ -68,17 +74,8 @@
 
           <div class="pause-scores-block">
             <span id="pause-score-label" class="pause-score-label">SCORE</span>
-            <div class="pause-scores-row">
-              <div class="pause-score-item">
-                <span class="team-dot team-dot-a"></span>
-                <span id="pause-score-team1-name" class="pause-score-team truncate">Team 1</span>
-                <span id="pause-score-team1-val" class="pause-score-num">0</span>
-              </div>
-              <div class="pause-score-item">
-                <span class="team-dot team-dot-b"></span>
-                <span id="pause-score-team2-name" class="pause-score-team truncate">Team 2</span>
-                <span id="pause-score-team2-val" class="pause-score-num">0</span>
-              </div>
+            <div id="pause-scores-row" class="pause-scores-row">
+              <!-- Populated dynamically for 2..4 teams by pause.ts -->
             </div>
           </div>
 
@@ -151,149 +148,152 @@
         <h1 id="app-title-logo" class="setup-logo-title">HUSHWORD</h1>
       </header>
 
-      <div class="setup-form-panel">
-        <!-- Language Segmented Toggle (Clean Typographic TR / EN) -->
-        <div class="lang-selector-group" role="group" aria-label="Language">
-          <button id="btn-lang-tr" class="btn-lang" type="button" aria-pressed="false">
-            <span class="lang-code">TR</span>
-            <span class="lang-name">Türkçe</span>
-          </button>
-          <button id="btn-lang-en" class="btn-lang active" type="button" aria-pressed="true">
-            <span class="lang-code">EN</span>
-            <span class="lang-name">English</span>
-          </button>
-        </div>
-
-        <!-- SECTION 1: TEAMS -->
-        <section class="setup-section-card">
-          <div id="lbl-teams-title" class="section-title">TEAMS</div>
-          <div class="team-inputs-grid">
-            <div class="form-group team-input-group team-a-group">
-              <div class="team-label-row">
-                <span class="team-dot team-dot-a"></span>
-                <label id="lbl-team1" for="team1-name">Team 1 Name</label>
-              </div>
-              <input type="text" id="team1-name" value="" placeholder="Team 1" maxlength="20" autocomplete="off">
-            </div>
-            <div class="form-group team-input-group team-b-group">
-              <div class="team-label-row">
-                <span class="team-dot team-dot-b"></span>
-                <label id="lbl-team2" for="team2-name">Team 2 Name</label>
-              </div>
-              <input type="text" id="team2-name" value="" placeholder="Team 2" maxlength="20" autocomplete="off">
-            </div>
+      <div id="setup-scroll-wrap" class="setup-scroll-wrap">
+        <div id="setup-form-panel" class="setup-form-panel">
+          <!-- Language Segmented Toggle (Clean Typographic TR / EN) -->
+          <div class="lang-selector-group" role="group" aria-label="Language">
+            <button id="btn-lang-tr" class="btn-lang" type="button" aria-pressed="false">
+              <span class="lang-code">TR</span>
+              <span class="lang-name">Türkçe</span>
+            </button>
+            <button id="btn-lang-en" class="btn-lang active" type="button" aria-pressed="true">
+              <span class="lang-code">EN</span>
+              <span class="lang-name">English</span>
+            </button>
           </div>
-        </section>
 
-        <!-- SECTION 2: COLLAPSIBLE GAME SETTINGS (Collapsed by default) -->
-        <section id="setup-game-settings-card" class="setup-section-card settings-accordion-card">
-          <button
-            type="button"
-            id="btn-toggle-game-settings"
-            class="settings-accordion-trigger"
-            aria-expanded="false"
-            aria-controls="game-settings-body"
-          >
-            <span class="settings-accordion-heading">
-              <span id="lbl-game-settings" class="section-title-inline">GAME SETTINGS</span>
-              <span id="setup-settings-summary" class="settings-summary-text">60s · 3 Rounds · 3 Passes · -1</span>
-            </span>
-            <span class="settings-accordion-chevron" data-icon="chevronDown"></span>
-          </button>
-
-          <div id="game-settings-body" class="settings-accordion-body" aria-hidden="true" inert>
-            <div class="settings-accordion-inner">
-              <!-- Turn Duration: 15s to 120s step 15, 135=Infinite, default 60s -->
-              <div class="form-group">
-                <div class="slider-row-label">
-                  <label id="lbl-turn-time" for="input-time">Turn Duration</label>
-                  <span id="time-val" class="slider-val-badge">60 seconds</span>
-                </div>
-                <div class="range-slider-wrapper">
-                  <input type="range" id="input-time" min="15" max="135" step="15" value="60">
+          <!-- SECTION 1: TEAMS (2-4 Teams + Collapsible Player Rosters) -->
+          <section class="setup-section-card">
+            <div class="teams-section-header">
+              <div class="teams-title-wrap">
+                <span class="teams-title-icon" data-icon="users"></span>
+                <span id="lbl-teams-title" class="section-title-inline">TEAMS</span>
+              </div>
+              <div class="team-count-control">
+                <span id="lbl-team-count" class="team-count-label">Teams</span>
+                <div id="team-count-group" class="team-count-segmented" role="group" aria-label="Team count">
+                  <button type="button" class="btn-team-count active" data-team-count="2" aria-pressed="true">2</button>
+                  <button type="button" class="btn-team-count" data-team-count="3" aria-pressed="false">3</button>
+                  <button type="button" class="btn-team-count" data-team-count="4" aria-pressed="false">4</button>
                 </div>
               </div>
+            </div>
 
-              <!-- Total Rounds: 1 to 20 step 1, 21=Infinite, default 3 Rounds -->
-              <div class="form-group">
-                <div class="slider-row-label">
-                  <label id="lbl-total-rounds" for="input-rounds">Total Rounds</label>
-                  <span id="rounds-val" class="slider-val-badge">3 Rounds</span>
-                </div>
-                <div class="range-slider-wrapper">
-                  <input type="range" id="input-rounds" min="1" max="21" step="1" value="3">
-                </div>
-              </div>
+            <div id="team-cards-list" class="team-cards-list">
+              <!-- Populated dynamically for 2..4 teams by setup.ts -->
+            </div>
+          </section>
 
-              <!-- Pass Limit: 0 to 10 step 1, 11=Infinite, default 3 Passes -->
-              <div class="form-group">
-                <div class="slider-row-label">
-                  <label id="lbl-pass-limit" for="input-pass-limit">Pass Limit Per Turn</label>
-                  <span id="pass-limit-val" class="slider-val-badge">3 Passes</span>
-                </div>
-                <div class="range-slider-wrapper">
-                  <input type="range" id="input-pass-limit" min="0" max="11" step="1" value="3">
-                </div>
-              </div>
+          <!-- SECTION 2: COLLAPSIBLE GAME SETTINGS (Collapsed by default) -->
+          <section id="setup-game-settings-card" class="setup-section-card settings-accordion-card">
+            <button
+              type="button"
+              id="btn-toggle-game-settings"
+              class="settings-accordion-trigger"
+              aria-expanded="false"
+              aria-controls="game-settings-body"
+            >
+              <span class="settings-accordion-heading">
+                <span id="lbl-game-settings" class="section-title-inline">GAME SETTINGS</span>
+                <span id="setup-settings-summary" class="settings-summary-text">60s · 3 Rounds · 3 Passes · -1</span>
+              </span>
+              <span class="settings-accordion-chevron" data-icon="chevronDown"></span>
+            </button>
 
-              <!-- Forbidden Word Penalty: Stepper (0-10, default 1) -->
-              <div class="form-group">
-                <div class="slider-row-label">
-                  <label id="lbl-tabu-penalty" for="input-tabu-penalty">Forbidden Word Penalty</label>
-                  <span id="tabu-penalty-val" class="slider-val-badge slider-val-danger">-1 Points</span>
-                </div>
-                <div class="stepper-container">
-                  <button type="button" id="btn-penalty-minus" class="stepper-btn" title="Decrease penalty points" aria-label="Decrease penalty points">
-                    <span class="btn-icon" data-icon="minus"></span>
-                  </button>
-                  <div class="stepper-input-wrapper">
-                    <input type="number" id="input-tabu-penalty" class="stepper-input" min="0" max="10" step="1" value="1" inputmode="numeric">
+            <div id="game-settings-body" class="settings-accordion-body" aria-hidden="true" inert>
+              <div class="settings-accordion-inner">
+                <!-- Turn Duration: 15s to 120s step 15, 135=Infinite, default 60s -->
+                <div class="form-group">
+                  <div class="slider-row-label">
+                    <label id="lbl-turn-time" for="input-time">Turn Duration</label>
+                    <span id="time-val" class="slider-val-badge">60 seconds</span>
                   </div>
-                  <button type="button" id="btn-penalty-plus" class="stepper-btn" title="Increase penalty points" aria-label="Increase penalty points">
-                    <span class="btn-icon" data-icon="plus"></span>
-                  </button>
+                  <div class="range-slider-wrapper">
+                    <input type="range" id="input-time" min="15" max="135" step="15" value="60">
+                  </div>
+                </div>
+
+                <!-- Total Rounds: 1 to 20 step 1, 21=Infinite, default 3 Rounds -->
+                <div class="form-group">
+                  <div class="slider-row-label">
+                    <label id="lbl-total-rounds" for="input-rounds">Total Rounds</label>
+                    <span id="rounds-val" class="slider-val-badge">3 Rounds</span>
+                  </div>
+                  <div class="range-slider-wrapper">
+                    <input type="range" id="input-rounds" min="1" max="21" step="1" value="3">
+                  </div>
+                </div>
+
+                <!-- Pass Limit: 0 to 10 step 1, 11=Infinite, default 3 Passes -->
+                <div class="form-group">
+                  <div class="slider-row-label">
+                    <label id="lbl-pass-limit" for="input-pass-limit">Pass Limit Per Turn</label>
+                    <span id="pass-limit-val" class="slider-val-badge">3 Passes</span>
+                  </div>
+                  <div class="range-slider-wrapper">
+                    <input type="range" id="input-pass-limit" min="0" max="11" step="1" value="3">
+                  </div>
+                </div>
+
+                <!-- Forbidden Word Penalty: Stepper (0-10, default 1) -->
+                <div class="form-group">
+                  <div class="slider-row-label">
+                    <label id="lbl-tabu-penalty" for="input-tabu-penalty">Forbidden Word Penalty</label>
+                    <span id="tabu-penalty-val" class="slider-val-badge slider-val-danger">-1 Points</span>
+                  </div>
+                  <div class="stepper-container">
+                    <button type="button" id="btn-penalty-minus" class="stepper-btn" title="Decrease penalty points" aria-label="Decrease penalty points">
+                      <span class="btn-icon" data-icon="minus"></span>
+                    </button>
+                    <div class="stepper-input-wrapper">
+                      <input type="number" id="input-tabu-penalty" class="stepper-input" min="0" max="10" step="1" value="1" inputmode="numeric">
+                    </div>
+                    <button type="button" id="btn-penalty-plus" class="stepper-btn" title="Increase penalty points" aria-label="Increase penalty points">
+                      <span class="btn-icon" data-icon="plus"></span>
+                    </button>
+                  </div>
                 </div>
               </div>
             </div>
-          </div>
-        </section>
+          </section>
 
-        <!-- SECTION 3: AUDIO & HAPTICS -->
-        <section class="setup-section-card settings-toggles-container">
-          <div class="toggle-row">
-            <div class="toggle-label-group">
-              <span class="toggle-icon-wrap" data-icon="volume2"></span>
-              <span id="lbl-sound-toggle" class="toggle-label-text">Sound Effects</span>
+          <!-- SECTION 3: AUDIO & HAPTICS -->
+          <section class="setup-section-card settings-toggles-container">
+            <div class="toggle-row">
+              <div class="toggle-label-group">
+                <span class="toggle-icon-wrap" data-icon="volume2"></span>
+                <span id="lbl-sound-toggle" class="toggle-label-text">Sound Effects</span>
+              </div>
+              <label id="lbl-toggle-sound-setup" class="switch-toggle" for="toggle-sound-setup" title="Toggle sound effects">
+                <input type="checkbox" id="toggle-sound-setup" class="toggle-sound-input" checked>
+                <span class="slider-toggle"></span>
+              </label>
             </div>
-            <label id="lbl-toggle-sound-setup" class="switch-toggle" for="toggle-sound-setup" title="Toggle sound effects">
-              <input type="checkbox" id="toggle-sound-setup" class="toggle-sound-input" checked>
-              <span class="slider-toggle"></span>
-            </label>
-          </div>
 
-          <div class="toggle-row">
-            <div class="toggle-label-group">
-              <span class="toggle-icon-wrap" data-icon="vibrate"></span>
-              <span id="lbl-haptics-toggle" class="toggle-label-text">Haptic Feedback</span>
+            <div class="toggle-row">
+              <div class="toggle-label-group">
+                <span class="toggle-icon-wrap" data-icon="vibrate"></span>
+                <span id="lbl-haptics-toggle" class="toggle-label-text">Haptic Feedback</span>
+              </div>
+              <label id="lbl-toggle-haptics-setup" class="switch-toggle" for="toggle-haptics-setup" title="Toggle haptic feedback">
+                <input type="checkbox" id="toggle-haptics-setup" class="toggle-haptics-input" checked>
+                <span class="slider-toggle"></span>
+              </label>
             </div>
-            <label id="lbl-toggle-haptics-setup" class="switch-toggle" for="toggle-haptics-setup" title="Toggle haptic feedback">
-              <input type="checkbox" id="toggle-haptics-setup" class="toggle-haptics-input" checked>
-              <span class="slider-toggle"></span>
-            </label>
-          </div>
-        </section>
+          </section>
 
-        <!-- SECTION 4: DECK STATUS & RESET -->
-        <div class="deck-info-box">
-          <span class="deck-info-text">
-            <span class="deck-info-icon" data-icon="layers"></span>
-            <span id="lbl-remaining-cards">Remaining Cards:</span>
-            <span id="deck-remaining-count" class="deck-info-count">-</span>
-          </span>
-          <button id="btn-reset-deck" class="btn-reset-deck" type="button" title="Reset played card history">
-            <span class="btn-icon-xs" data-icon="rotateCcw"></span>
-            <span id="btn-reset-deck-text">Reset Deck</span>
-          </button>
+          <!-- SECTION 4: DECK STATUS & RESET -->
+          <div class="deck-info-box">
+            <span class="deck-info-text">
+              <span class="deck-info-icon" data-icon="layers"></span>
+              <span id="lbl-remaining-cards">Remaining Cards:</span>
+              <span id="deck-remaining-count" class="deck-info-count">-</span>
+            </span>
+            <button id="btn-reset-deck" class="btn-reset-deck" type="button" title="Reset played card history">
+              <span class="btn-icon-xs" data-icon="rotateCcw"></span>
+              <span id="btn-reset-deck-text">Reset Deck</span>
+            </button>
+          </div>
         </div>
       </div>
 
@@ -307,26 +307,17 @@
     <section id="screen-ready" class="screen hidden" aria-labelledby="ready-team-name">
       <div class="ready-header">
         <span id="ready-round-badge" class="ready-round-badge">Round 1 / 3</span>
-        <h2 id="ready-team-name" class="ready-team-title">Team 1</h2>
+        <h2 id="ready-team-name" class="ready-team-title" data-team="0">Team 1</h2>
+        <div id="ready-describer-badge" class="ready-describer-badge hidden">
+          <span class="btn-icon-xs" data-icon="mic"></span>
+          <span id="ready-describer-text"></span>
+        </div>
         <p id="ready-subtitle" class="ready-subtitle">Your turn! The describer should take the device.</p>
       </div>
 
-      <!-- Scoreboard -->
-      <div class="ready-scoreboard">
-        <div id="ready-score-box-1" class="panel ready-score-box ready-score-box-a">
-          <div class="ready-score-head">
-            <span class="team-dot team-dot-a"></span>
-            <p id="ready-score-team1-label" class="ready-score-label truncate">Team 1</p>
-          </div>
-          <p id="ready-score-team1" class="ready-score-num">0</p>
-        </div>
-        <div id="ready-score-box-2" class="panel ready-score-box ready-score-box-b">
-          <div class="ready-score-head">
-            <span class="team-dot team-dot-b"></span>
-            <p id="ready-score-team2-label" class="ready-score-label truncate">Team 2</p>
-          </div>
-          <p id="ready-score-team2" class="ready-score-num">0</p>
-        </div>
+      <!-- Dynamic 2..4 Team Scoreboard -->
+      <div id="ready-scoreboard" class="ready-scoreboard">
+        <!-- Populated dynamically by ready.ts -->
       </div>
 
       <button id="btn-start-turn" class="btn btn-paper" type="button">
@@ -339,9 +330,15 @@
     <section id="screen-play" class="screen hidden" aria-label="Gameplay">
       <!-- Compact Top Header Bar (Fixed 3-slot layout: Team | Pause | Timer OR End Turn) -->
       <header class="play-header-bar">
-        <div class="play-team-info">
+        <div id="play-team-info" class="play-team-info" data-team="0">
           <span id="play-team-badge" class="play-team-dot"></span>
-          <span id="play-team-name" class="play-team-name-text truncate">Team 1</span>
+          <div class="play-team-text-col">
+            <span id="play-team-name" class="play-team-name-text truncate">Team 1</span>
+            <span id="play-describer-row" class="play-describer-row hidden">
+              <span class="play-describer-icon" data-icon="mic"></span>
+              <span id="play-describer-name" class="truncate"></span>
+            </span>
+          </div>
         </div>
 
         <div class="play-controls-group">
@@ -350,7 +347,7 @@
             <span class="btn-icon-sm" data-icon="pause"></span>
           </button>
 
-          <!-- Right-hand Slot: End Turn (Infinite mode) OR Pill SVG Timer (Timed mode) -->
+          <!-- Right-hand Slot: End Turn (Infinite mode, 2-tap confirm) OR Pill SVG Timer (Timed mode) -->
           <button id="btn-finish-turn" class="btn-finish-turn hidden" type="button" title="End Turn" aria-label="End Turn">
             <span class="btn-icon-xs" data-icon="flag"></span>
             <span id="btn-finish-turn-text">End</span>
@@ -463,11 +460,24 @@
         <p id="gameover-winner-text" class="gameover-winner-banner">Team 1 Won!</p>
       </div>
 
-      <!-- Final Scoreboard -->
-      <div class="panel gameover-scores-panel">
-        <div id="lbl-final-scores" class="panel-header-title">FINAL SCORES</div>
-        <div id="gameover-scores" class="gameover-scores-list">
-          <!-- Populated by gameover.ts -->
+      <div class="gameover-content-scroll">
+        <!-- Best Describer Card (shown only when players participated) -->
+        <div id="gameover-best-describer" class="panel gameover-best-card hidden">
+          <div class="gameover-best-icon" data-icon="trophy"></div>
+          <div class="gameover-best-info">
+            <span id="lbl-best-describer-title" class="gameover-best-label">BEST DESCRIBER</span>
+            <span id="best-describer-name" class="gameover-best-name truncate">Player</span>
+            <span id="best-describer-meta" class="gameover-best-meta truncate">Team 1</span>
+          </div>
+          <span id="best-describer-score" class="gameover-best-score">+0</span>
+        </div>
+
+        <!-- Final Ranked Scoreboard (2..4 teams + collapsible player stats) -->
+        <div class="panel gameover-scores-panel">
+          <div id="lbl-final-scores" class="panel-header-title">FINAL SCORES</div>
+          <div id="gameover-scores" class="gameover-scores-list">
+            <!-- Populated dynamically by gameover.ts -->
+          </div>
         </div>
       </div>
 

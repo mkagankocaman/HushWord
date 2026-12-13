@@ -26,6 +26,33 @@
   color: var(--text-primary);
 }
 
+.setup-scroll-wrap {
+  position: relative;
+  flex: 1 1 0%;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.setup-scroll-wrap::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 22px;
+  background: linear-gradient(to bottom, rgba(23, 17, 13, 0) 0%, rgba(23, 17, 13, 0.92) 100%);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.2s ease;
+  z-index: 2;
+}
+
+.setup-scroll-wrap.has-more-below::after {
+  opacity: 1;
+}
+
 .setup-form-panel {
   flex: 1 1 0%;
   min-height: 0;
@@ -33,19 +60,14 @@
   display: flex;
   flex-direction: column;
   gap: clamp(9px, 1.6dvh, 12px);
-  padding-right: 2px;
+  padding-right: 0;
   -webkit-overflow-scrolling: touch;
-  scrollbar-width: thin;
-  scrollbar-color: rgba(243, 234, 216, 0.16) transparent;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
 }
 
 .setup-form-panel::-webkit-scrollbar {
-  width: 4px;
-}
-
-.setup-form-panel::-webkit-scrollbar-thumb {
-  background-color: rgba(243, 234, 216, 0.16);
-  border-radius: 4px;
+  display: none;
 }
 
 /* --------------------------------------------------------------------------
@@ -77,15 +99,24 @@
   font-size: clamp(30px, 8.5vw, 42px);
   font-weight: 700;
   line-height: 1.1;
+  color: var(--team-color);
+}
+
+.ready-describer-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  border-radius: var(--radius-pill);
+  background-color: var(--surface-elevated);
+  border: 1px solid rgba(216, 162, 82, 0.34);
   color: var(--text-primary);
+  font-size: 12.5px;
+  font-weight: 600;
 }
 
-.ready-team-title.is-team-a {
-  color: var(--team-a);
-}
-
-.ready-team-title.is-team-b {
-  color: var(--team-b);
+.ready-describer-badge .btn-icon-xs {
+  color: var(--accent);
 }
 
 .ready-subtitle {
@@ -98,8 +129,8 @@
 
 .ready-scoreboard {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 12px;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
   margin: auto 0;
 }
 
@@ -108,8 +139,8 @@
   flex-direction: column;
   align-items: center;
   text-align: center;
-  padding: 18px 14px;
-  gap: 8px;
+  padding: 15px 12px;
+  gap: 7px;
   position: relative;
   overflow: hidden;
   transition: border-color 0.2s ease, background-color 0.2s ease;
@@ -122,19 +153,12 @@
   left: 0;
   right: 0;
   height: 3px;
-}
-
-.ready-score-box-a::before {
-  background-color: var(--team-a);
-}
-
-.ready-score-box-b::before {
-  background-color: var(--team-b);
+  background-color: var(--team-color);
 }
 
 .ready-score-box.is-active {
   background-color: var(--surface-elevated);
-  border-color: var(--border-strong);
+  border-color: var(--team-border);
 }
 
 .ready-score-head {
@@ -191,14 +215,45 @@
   width: 10px;
   height: 10px;
   border-radius: 50%;
-  background-color: var(--team-a);
+  background-color: var(--team-color);
   flex-shrink: 0;
+}
+
+.play-team-text-col {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1;
+  gap: 1px;
 }
 
 .play-team-name-text {
   font-size: clamp(13px, 3.5vw, 14.5px);
   font-weight: 700;
   color: var(--text-primary);
+  line-height: 1.2;
+}
+
+.play-describer-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-muted);
+  line-height: 1.15;
+  min-width: 0;
+}
+
+.play-describer-icon {
+  display: inline-flex;
+  color: var(--accent);
+  flex-shrink: 0;
+}
+
+.play-describer-icon svg {
+  width: 11px;
+  height: 11px;
 }
 
 .play-controls-group {
@@ -225,7 +280,13 @@
   border-radius: 10px;
   cursor: pointer;
   white-space: nowrap;
-  transition: background-color 0.15s ease, transform 0.12s ease;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, transform 0.12s ease;
+}
+
+.btn-finish-turn.is-confirming {
+  background-color: var(--act-forbidden-soft);
+  border-color: var(--act-forbidden);
+  color: #f4b6be;
 }
 
 .btn-finish-turn:active {
@@ -281,7 +342,7 @@
 
 .timer-rect {
   stroke: var(--accent);
-  transition: stroke-dashoffset 0.2s linear, stroke 0.2s ease;
+  transition: stroke 0.2s ease;
 }
 
 .timer-content-row {
@@ -721,13 +782,14 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding-top: clamp(12px, 3dvh, 28px);
-  gap: 10px;
+  padding-top: clamp(8px, 2dvh, 20px);
+  gap: 8px;
+  flex-shrink: 0;
 }
 
 .gameover-emblem {
-  width: 68px;
-  height: 68px;
+  width: 60px;
+  height: 60px;
   border-radius: 50%;
   background: linear-gradient(168deg, var(--cta) 0%, var(--cta-strong) 100%);
   color: var(--cta-ink);
@@ -739,13 +801,13 @@
 }
 
 .gameover-emblem svg {
-  width: 30px;
-  height: 30px;
+  width: 28px;
+  height: 28px;
 }
 
 .gameover-title {
   font-family: var(--font-display);
-  font-size: clamp(28px, 7.5vw, 36px);
+  font-size: clamp(26px, 7vw, 34px);
   font-weight: 700;
   color: var(--text-primary);
   line-height: 1.1;
@@ -753,17 +815,107 @@
 
 .gameover-winner-banner {
   font-family: var(--font-display);
-  font-size: clamp(18px, 5vw, 22px);
+  font-size: clamp(17px, 4.8vw, 21px);
   font-weight: 600;
   color: var(--accent);
+}
+
+.gameover-content-scroll {
+  flex: 1 1 0%;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+  justify-content: flex-start;
+  justify-content: safe center;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+  -webkit-overflow-scrolling: touch;
+}
+
+.gameover-content-scroll::-webkit-scrollbar {
+  display: none;
+}
+
+/* Best Describer Trophy Card */
+.gameover-best-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  text-align: left;
+  background-color: var(--surface-elevated);
+  border-color: rgba(216, 162, 82, 0.36);
+  padding: 12px 14px;
+  flex-shrink: 0;
+}
+
+.gameover-best-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 11px;
+  background-color: var(--accent-soft);
+  border: 1px solid rgba(216, 162, 82, 0.34);
+  color: var(--accent);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.gameover-best-icon svg {
+  width: 20px;
+  height: 20px;
+}
+
+.gameover-best-info {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1;
+  gap: 2px;
+}
+
+.gameover-best-label {
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+
+.gameover-best-name {
+  font-family: var(--font-display);
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.gameover-best-meta {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.gameover-best-score {
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--act-correct);
+  flex-shrink: 0;
+}
+
+.gameover-best-score.is-negative {
+  color: var(--act-forbidden);
 }
 
 .gameover-scores-panel {
   display: flex;
   flex-direction: column;
   gap: 10px;
-  margin: auto 0;
   text-align: left;
+  flex-shrink: 0;
 }
 
 .gameover-scores-list {
@@ -772,28 +924,26 @@
   gap: 8px;
 }
 
+.gameover-score-card {
+  background-color: var(--surface-sunken);
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-subtle);
+  border-left: 3px solid var(--team-color);
+  overflow: hidden;
+}
+
+.gameover-score-card.is-winner {
+  background-color: var(--surface-elevated);
+  border-color: var(--team-border);
+  border-left-color: var(--team-color);
+}
+
 .gameover-score-row {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  gap: 12px;
-  background-color: var(--surface-sunken);
-  padding: 13px 14px;
-  border-radius: var(--radius-sm);
-  border: 1px solid var(--border-subtle);
-}
-
-.gameover-score-row.is-winner {
-  background-color: var(--surface-elevated);
-  border-color: var(--border-strong);
-}
-
-.gameover-score-row-a {
-  border-left: 3px solid var(--team-a);
-}
-
-.gameover-score-row-b {
-  border-left: 3px solid var(--team-b);
+  gap: 10px;
+  padding: 11px 12px;
 }
 
 .gameover-team-wrap {
@@ -801,6 +951,20 @@
   align-items: center;
   gap: 8px;
   min-width: 0;
+  flex: 1;
+}
+
+.gameover-rank-badge {
+  font-family: var(--font-display);
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-muted);
+  min-width: 20px;
+  flex-shrink: 0;
+}
+
+.gameover-score-card.is-winner .gameover-rank-badge {
+  color: var(--accent);
 }
 
 .gameover-team-name {
@@ -809,11 +973,128 @@
   color: var(--text-primary);
 }
 
+.gameover-score-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
 .gameover-score-text {
   font-family: var(--font-display);
-  font-size: clamp(19px, 5.5vw, 23px);
+  font-size: clamp(18px, 5vw, 22px);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   color: var(--text-primary);
   flex-shrink: 0;
+}
+
+.gameover-players-toggle {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 12px 8px;
+  background: transparent;
+  border: none;
+  border-top: 1px solid var(--border-subtle);
+  color: var(--text-muted);
+  font-family: var(--font-body);
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.gameover-players-toggle:hover {
+  color: var(--text-primary);
+}
+
+.gameover-players-chevron {
+  display: inline-flex;
+  transition: transform 0.2s var(--ease-out);
+}
+
+.gameover-players-chevron svg {
+  width: 13px;
+  height: 13px;
+}
+
+.gameover-score-card.is-expanded .gameover-players-chevron {
+  transform: rotate(180deg);
+}
+
+.gameover-players-body {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition: grid-template-rows 0.22s var(--ease-out), opacity 0.16s ease;
+}
+
+.gameover-score-card.is-expanded .gameover-players-body {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+
+.gameover-players-inner {
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 0 12px;
+}
+
+.gameover-score-card.is-expanded .gameover-players-inner {
+  padding-bottom: 10px;
+}
+
+.gameover-player-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 5px 8px;
+  border-radius: 7px;
+  background-color: rgba(23, 17, 13, 0.45);
+  font-size: 12px;
+}
+
+.gameover-player-name {
+  font-weight: 600;
+  color: var(--text-primary);
+  min-width: 0;
+  flex: 1;
+}
+
+.gameover-player-stats {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-variant-numeric: tabular-nums;
+  font-size: 11.5px;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+.gameover-pstat {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.gameover-pstat svg {
+  width: 12px;
+  height: 12px;
+}
+
+.gameover-pstat-correct {
+  color: var(--act-correct);
+}
+
+.gameover-pstat-tabu {
+  color: var(--act-forbidden);
+}
+
+.gameover-pstat-pass {
+  color: var(--act-pass);
 }

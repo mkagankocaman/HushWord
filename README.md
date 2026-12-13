@@ -4,7 +4,7 @@
 [![Languages: EN & TR](https://img.shields.io/badge/Languages-EN%20%26%20TR-c8643b.svg)](#contributing--adding-languages)
 [![TypeScript + Vite](https://img.shields.io/badge/Stack-TypeScript%20%2B%20Vite-4f7f7a.svg)](#quick-start)
 
-A fast, tactile, open-source word-guessing party game built with modular **TypeScript**, **Vite**, and a **warm physical tabletop** design system. Designed for game nights on phones, tablets, and desktops, **HushWord** runs cleanly in any modern browser and builds for Android via Capacitor.
+A fast, tactile, open-source word-guessing party game built with modular **TypeScript**, **Vite**, and a **warm physical tabletop** design system. Designed for game nights on phones, tablets, and desktops, **HushWord** supports **2–4 teams** with optional player rosters, rotating describers, and post-game statistics, running cleanly in any modern browser and building for Android via Capacitor.
 
 **[Play the Live Demo](https://hushhword.vercel.app)**
 
@@ -12,25 +12,28 @@ A fast, tactile, open-source word-guessing party game built with modular **TypeS
 
 ## Key Features
 
-- **Physical Card Deck & Smooth Swipe Physics:**
+- **2–4 Teams, Player Rosters & Best Describer (v2.3):**
+  - Pick **2, 3, or 4 teams** with distinct tabletop team tones (Terracotta, Petrol, Sage Olive, Plum Berry) and collapsible team cards on setup.
+  - Optionally add up to **10 players per team**: HushWord automatically rotates the active describer each turn, displays the describer on Ready / Countdown / Play / Pause / Summary screens, tracks per-player stats (including adjustments saved in Round Review), ranks all teams with tie handling, and awards a **Best Describer** card on Game Over.
+  - Teams with `0` players play in classic team-only mode with zero extra clutter.
+- **Physical Card Deck, Smooth Swipe Physics & Auto-Fit Typography:**
   - Drag and fling cards freely in 2D using Pointer Events and `motion` spring physics: **Swipe Right** for Correct (`+1`), **Swipe Left** for Forbidden (`-penalty`), and **Swipe Up/Down** for Pass.
+  - **Auto-Fit Target Words (`fitText`):** Binary-search word sizing ensures single words never break mid-word while multi-word phrases stay cleanly within 2 lines on any viewport width.
   - **Calibrated Glide & Flat Deck-Advance Reveal:** Outgoing cards reparent into an unclipped body-level fly-layer and glide smoothly off-screen (`0.50–0.62s`), while the next card slides forward face-down from the stack and cross-fades cleanly once seated (zero 3D flip).
   - **Directional Edge Glow & Stamps:** Viewport-edge radial lights (green, red, amber) intensify as you approach the commit threshold, paired with crisp card stamps and single-tap threshold haptics.
-  - **Rubber-Band Pass Guard:** When passes reach `0`, vertical drags resist with rubber-band physics, suppress amber glow, and spring back with a subtle muted cue.
-  - **Privacy-First Card Stack:** Underneath the active card sit two patterned HushWord card backs with zero next-word DOM content until revealed.
-  - **Unified Controls:** Compact action buttons and desktop keyboard shortcuts (`ArrowRight`, `ArrowLeft`, `ArrowUp`/`ArrowDown`, `Space`/`Escape`, `Z`/`Backspace`) trigger the exact same fling animation pipeline as touch gestures.
+  - **Rubber-Band Pass Guard & Unified Controls:** Vertical drags with `0` passes resist with rubber-band physics; compact action buttons and desktop keyboard shortcuts (`ArrowRight`, `ArrowLeft`, `ArrowUp`/`ArrowDown`, `Space`/`Escape`, `Z`/`Backspace`) trigger the exact same fling pipeline.
+- **Fluid Rolling Timer & Continuous Linear Ring (v2.3):**
+  - Vertical rolling-digit counter (`RollingNumber`) paired with a single continuous linear WAAPI shrinking ring (`TimerRing`) backed by exact millisecond pause/resume precision (`remainingMs`).
+  - Infinite Turn Duration mode swaps a compact **End** button into the right-hand header slot with **2-tap inline confirmation** (`Sure?` / `Emin misin?`, 3s auto-reset) so accidental taps never cut a turn short.
 - **Warm Physical Tabletop Aesthetic:**
-  - Deep espresso tabletop background with CSP-safe inline SVG grain texture, matte dark panels, muted warm-sand matte paper cards (`#d9ccb0`), matte warm brass CTAs (`#b88a4a`), terracotta & petrol/sage team accents, **Fraunces** display + **Inter** body local variable fonts (full Turkish glyph support), and crisp **Lucide** SVG icons.
-  - Collapsible **Game Settings** card on setup (collapsed by default with a live one-line summary), container-query (`cqi`) responsive wordmarks that never overflow narrow screens (320px+), and a full-viewport blurred pause overlay with masked cards and two-tap exit confirmation.
+  - Deep espresso tabletop background with CSP-safe inline SVG grain texture, matte dark panels, muted warm-sand matte paper cards (`#d9ccb0`), matte warm brass CTAs (`#b88a4a`), **Fraunces** display + **Inter** body local variable fonts (full Turkish glyph support), and crisp **Lucide** SVG icons.
+  - Layout-shift-free setup scrolling (hidden scrollbar + subtle bottom fade indicator), collapsible **Game Settings** (collapsed by default with live one-line summary), container-query (`cqi`) wordmarks, and a full-viewport blurred pause overlay with masked cards.
 - **Protected Round Review Modal:**
   - After each turn, the Summary screen displays the net score and a read-only Correct / Forbidden / Pass breakdown.
-  - Tap **Review / Edit Words** to inspect forbidden words and adjust results in a draft modal — changes never alter live scores until you explicitly confirm **Save Changes** (Cancel / Escape / backdrop discards cleanly).
-- **Multi-Language Support (EN & TR):**
-  - Ships with **483 Turkish cards** (`src/decks/tr.json`) and **50 English cards** (`src/decks/en.json`), dynamically imported on demand (`import()`).
-  - Automatic browser-locale detection, one-tap **TR / EN** segmented switching, clean default team names (`1. Takım` / `2. Takım` and `Team 1` / `Team 2`) that preserve custom saved names, and language-isolated played-card history.
-- **Minimal UI Web Audio & Mobile Protections:**
-  - Pre-decoded `AudioBuffer` Web Audio engine (`SoundManager`) with zero-latency playback using subtle CC0 tactile interface sounds (`.webm` Opus with automatic `.mp3` fallback for Safari/iOS).
-  - Synchronized vibration feedback across Web (`navigator.vibrate`) and Capacitor Android (`@capacitor/haptics`), Screen Wake Lock during active turns, automatic pause on background/tab switch, hardware back-button / `popstate` guard, and instant **Undo**.
+  - Tap **Review / Edit Words** to inspect forbidden words and adjust results in a draft modal — changes never alter live scores or player stats until you explicitly confirm **Save Changes**.
+- **Multi-Language Support (EN & TR) & Minimal UI Audio:**
+  - Ships with **483 Turkish cards** (`src/decks/tr.json`) and **50 English cards** (`src/decks/en.json`), dynamically imported on demand (`import()`), with language-isolated played-card history.
+  - Pre-decoded `AudioBuffer` Web Audio engine (`SoundManager`) using subtle CC0 tactile interface sounds (`.webm` Opus + `.mp3` fallback), hybrid Web/Capacitor haptics, Screen Wake Lock, back-button guard, and instant **Undo**.
 
 ---
 
@@ -56,15 +59,15 @@ Open the local URL printed by Vite (default `http://localhost:5173`).
 
 ## How to Play
 
-1. **Configure the Match:** Choose **TR** or **EN**, customize team names, expand **Game Settings** to adjust turn duration, total rounds, forbidden-word penalty, or pass limit, and toggle sound or haptics.
-2. **Describe the Word:** One clue-giver describes the target word at the top of the card to their teammates without saying the word itself or any of the **5 forbidden words** below it.
+1. **Configure the Match:** Choose **TR** or **EN**, select **2–4 teams**, customize team names and optional player rosters (up to 10 players per team), expand **Game Settings** to tune turn duration, total rounds, forbidden-word penalty, or pass limit, and toggle sound or haptics.
+2. **Describe the Word:** The active describer explains the target word at the top of the card to their teammates without saying the word itself or any of the **5 forbidden words** below it.
 3. **Score Each Card (Swipe, Tap, or Keyboard):**
    - **CORRECT (+1):** Swipe **Right**, tap Correct, or press `→`.
    - **FORBIDDEN (-penalty):** Swipe **Left**, tap Forbidden, or press `←`.
    - **PASS:** Swipe **Up / Down**, tap Pass, or press `↑` / `↓` (subject to pass limit).
-   - **Undo:** Tap the card's **Undo** button (or `Z` / `Backspace`) to bring back the previous card and pause the timer without hiding the card.
+   - **Undo:** Tap the card's **Undo** button (or `Z` / `Backspace`) to bring back the previous card and freeze the timer at the exact millisecond without hiding the card.
    - **Pause:** Tap the pause button (or `Space` / `Escape`) to mask cards behind the full-screen waiting overlay.
-4. **Review & Win:** Check the turn's net score and breakdown on the Summary screen; optionally open **Review / Edit Words** to inspect forbidden words or reclassify results (confirmed only via **Save Changes**) before passing the device to the next team.
+4. **Review & Win:** Check the turn's net score and breakdown on the Summary screen; optionally open **Review / Edit Words** to inspect forbidden words or reclassify results (confirmed only via **Save Changes**) before passing the device to the next team. At the end of the final round, view ranked team standings, per-player stats, and the **Best Describer** trophy card.
 
 ---
 
@@ -82,18 +85,20 @@ hushword/
 │   └── sounds/                       # Minimal UI audio assets (*.webm + *.mp3 + LICENSE.txt)
 ├── src/
 │   ├── main.ts                       # Application bootstrap, screen wiring & legacy SW cleanup
-│   ├── types.ts                      # Shared TypeScript interfaces & global declarations
+│   ├── types.ts                      # Shared TypeScript interfaces, limits & declarations
 │   ├── audio/SoundManager.ts         # Web Audio API pre-decoded AudioBuffer engine
 │   ├── deck/deckManager.ts           # Dynamic JSON deck loader, Fisher-Yates shuffle & history
 │   ├── decks/{tr,en}.json            # 483 Turkish cards & 50 English cards
-│   ├── game/{scoring,timer,turn}.ts  # Pure scoring/draft logic, countdown/turn timers & turn engine
-│   ├── i18n/{translations,index}.ts  # EN/TR localization dictionary (91 keys) & helpers
+│   ├── game/{scoring,timer,turn}.ts  # N-team/player scoring, ms-precision timers & turn engine
+│   ├── i18n/{translations,index}.ts  # EN/TR localization dictionary (100 keys) & helpers
 │   ├── platform/{haptics,wakeLock,navigation}.ts
 │   ├── state/{gameState,storage,preferences}.ts
-│   ├── styles/                       # Tabletop tokens, base, controls, overlays, card-deck & screens
+│   ├── styles/                       # Tabletop tokens, base, controls, overlays, timer, card-deck & screens
 │   └── ui/
 │       ├── icons.ts                  # Tree-shaken Lucide SVG icon helper
-│       ├── card/{CardStack,SwipeController,EdgeGlow,swipeMath}.ts
+│       ├── rollingNumber.ts          # Vertical rolling-digit counter component
+│       ├── timerRing.ts              # Continuous linear WAAPI SVG timer ring
+│       ├── card/{CardStack,SwipeController,EdgeGlow,swipeMath,fitText}.ts
 │       └── screens/{splash,setup,ready,countdown,play,pause,summary,gameover}.ts
 ├── scripts/
 │   ├── validate_decks.mjs            # Validates JSON card decks & TS i18n key/type parity
@@ -101,7 +106,10 @@ hushword/
 └── tests/
     ├── cardTiming.test.ts            # Card exit duration & advance lock timing tests
     ├── deckManager.test.ts           # Deck loading, persistence, undo & auto-recycle tests
-    ├── scoring.test.ts               # Pure scoring, draft review isolation & progression tests
+    ├── fitText.test.ts               # Binary-search auto-fit word sizing tests
+    ├── rollingNumber.test.ts         # Rolling digit splitting & TimerRing WAAPI tests
+    ├── scoring.test.ts               # N-team ranking, player stats, Best Describer & draft review tests
+    ├── storage.test.ts               # 2-4 team persistence & legacy team1/team2 migration tests
     └── swipeMath.test.ts             # Gesture threshold, exit clearance, rubber-band & glow tests
 ```
 

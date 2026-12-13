@@ -1,6 +1,10 @@
 /**
- * HushWord v2 — Shared Core Types & Platform Declarations
+ * HushWord v2.3 — Shared Core Types & Platform Declarations
  */
+
+export const TEAM_COUNT_MIN = 2;
+export const TEAM_COUNT_MAX = 4;
+export const PLAYERS_PER_TEAM_MAX = 10;
 
 export type Language = 'tr' | 'en';
 
@@ -12,15 +16,36 @@ export type ActionType = 'correct' | 'tabu' | 'pass';
 
 export type SwipeDir = 'correct' | 'forbidden' | 'pass' | null;
 
+export type TimerRunState = 'running' | 'paused' | 'stopped' | 'infinite';
+
 export interface Card {
   id: number;
   word: string;
   forbidden: string[];
 }
 
+export interface PlayerStats {
+  correct: number;
+  tabu: number;
+  pass: number;
+  turns: number;
+}
+
+export interface Player {
+  name: string;
+  stats: PlayerStats;
+}
+
 export interface Team {
   name: string;
   score: number;
+  players: Player[];
+  nextDescriberIdx: number;
+}
+
+export interface SavedTeamConfig {
+  name: string;
+  players: string[];
 }
 
 export interface TurnHistoryItem {
@@ -42,8 +67,9 @@ export interface TurnStats {
 export interface GameState {
   currentLanguage: Language;
   currentScreen: ScreenName;
-  teams: [Team, Team];
-  currentTeamIndex: 0 | 1;
+  teams: Team[];
+  currentTeamIndex: number;
+  turnDescriberIdx: number | null;
   turnDuration: number;
   totalRounds: number;
   tabuPenalty: number;
@@ -62,6 +88,7 @@ export interface GameState {
   turnHistory: TurnHistoryItem[];
   lastAction: LastAction | null;
   timeLeft: number;
+  remainingMs: number;
   lastTickedSecond: number | null;
   turnEndTime: number;
   turnInitialTeamScore: number;
@@ -75,6 +102,9 @@ export interface GameState {
 }
 
 export interface SavedSettings {
+  teamCount?: number;
+  teams?: SavedTeamConfig[];
+  // Legacy v1/v2 team keys retained for automatic migration
   team1?: string;
   team2?: string;
   time?: number | 'infinity';

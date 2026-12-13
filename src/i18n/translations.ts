@@ -3,13 +3,15 @@ import type { Language } from '../types';
 export interface TranslationDict {
   appTitle: string;
   teamsSectionTitle: string;
+  teamCountLabel: string;
+  teamDefaultName: (n: number) => string;
+  teamNamePlaceholder: (n: number) => string;
+  addPlayerBtn: string;
+  playerPlaceholder: (n: number) => string;
+  playersBadge: (n: number) => string;
+  noPlayersLabel: string;
+  removePlayerLabel: string;
   gameSettings: string;
-  team1Label: string;
-  team2Label: string;
-  team1Default: string;
-  team2Default: string;
-  team1Placeholder: string;
-  team2Placeholder: string;
   turnDurationLabel: string;
   secondsUnit: string;
   secondsShortUnit: string;
@@ -52,6 +54,8 @@ export interface TranslationDict {
   readySubtitle: string;
   startTurnBtn: string;
   getReadyTitle: (team: string) => string;
+  getReadyDescriber: (describer: string) => string;
+  describerLabel: string;
   countdownStart: string;
 
   // Play Screen & Swipe Stamps
@@ -63,6 +67,7 @@ export interface TranslationDict {
   pauseScoreLabel: string;
   endTurnBtn: string;
   endTurnShortBtn: string;
+  endTurnConfirmBtn: string;
   undoBtn: string;
   undoTitle: string;
   forbiddenBtn: (p: number) => string;
@@ -80,6 +85,7 @@ export interface TranslationDict {
   // Summary Screen & Review Modal
   summaryTitle: string;
   summaryTeamSubtitle: (team: string) => string;
+  summaryTeamDescriberSubtitle: (team: string, describer: string) => string;
   summaryNetLabel: string;
   summaryCorrectLabel: string;
   summaryForbiddenLabel: string;
@@ -103,7 +109,10 @@ export interface TranslationDict {
   gameOverTitle: string;
   winnerBanner: (team: string) => string;
   drawBanner: string;
+  drawTeamsBanner: (names: string) => string;
   finalScoresTitle: string;
+  bestDescriberTitle: string;
+  playerStatsTitle: string;
   pointsSuffix: string;
   newGameBtn: string;
 }
@@ -114,13 +123,15 @@ export const TRANSLATIONS: Record<Language, TranslationDict> = {
   tr: {
     appTitle: 'HUSHWORD',
     teamsSectionTitle: 'TAKIMLAR',
+    teamCountLabel: 'Takım Sayısı',
+    teamDefaultName: (n: number) => `${n}. Takım`,
+    teamNamePlaceholder: (n: number) => `${n}. Takım`,
+    addPlayerBtn: 'Oyuncu Ekle',
+    playerPlaceholder: (n: number) => `${n}. Oyuncu`,
+    playersBadge: (n: number) => `${n} oyuncu`,
+    noPlayersLabel: 'Oyuncu yok',
+    removePlayerLabel: 'Oyuncuyu sil',
     gameSettings: 'OYUN AYARLARI',
-    team1Label: '1. Takım Adı',
-    team2Label: '2. Takım Adı',
-    team1Default: '1. Takım',
-    team2Default: '2. Takım',
-    team1Placeholder: '1. Takım',
-    team2Placeholder: '2. Takım',
     turnDurationLabel: 'Tur Süresi',
     secondsUnit: 'saniye',
     secondsShortUnit: 'sn',
@@ -164,6 +175,8 @@ export const TRANSLATIONS: Record<Language, TranslationDict> = {
     readySubtitle: 'Sıra sizde! Anlatıcı cihazı eline alsın.',
     startTurnBtn: 'Süreyi Başlat',
     getReadyTitle: (team: string) => `${team} Hazırlan!`,
+    getReadyDescriber: (describer: string) => `Anlatıcı: ${describer}`,
+    describerLabel: 'Anlatıcı',
     countdownStart: 'BAŞLA!',
 
     // Play Screen & Swipe Stamps
@@ -175,6 +188,7 @@ export const TRANSLATIONS: Record<Language, TranslationDict> = {
     pauseScoreLabel: 'Skor',
     endTurnBtn: 'Turu Bitir',
     endTurnShortBtn: 'Bitir',
+    endTurnConfirmBtn: 'Emin misin?',
     undoBtn: 'Geri Al',
     undoTitle: 'Son yapılan hareketi geri al ve süreyi durdur',
     forbiddenBtn: (p: number) => (p === 0 ? 'YASAK (0)' : `YASAK (-${p})`),
@@ -192,6 +206,7 @@ export const TRANSLATIONS: Record<Language, TranslationDict> = {
     // Summary Screen & Review Modal
     summaryTitle: 'Tur Tamamlandı!',
     summaryTeamSubtitle: (team: string) => `${team} Sonuçları`,
+    summaryTeamDescriberSubtitle: (team: string, describer: string) => `${team} · ${describer} Sonuçları`,
     summaryNetLabel: 'Bu Turda Kazanılan Net Puan',
     summaryCorrectLabel: 'Doğru',
     summaryForbiddenLabel: 'Yasak',
@@ -215,7 +230,10 @@ export const TRANSLATIONS: Record<Language, TranslationDict> = {
     gameOverTitle: 'Oyun Bitti!',
     winnerBanner: (team: string) => `${team} Kazandı!`,
     drawBanner: 'Berabere Bitti!',
+    drawTeamsBanner: (names: string) => `${names} Berabere!`,
     finalScoresTitle: 'FİNAL SKORLARI',
+    bestDescriberTitle: 'EN İYİ ANLATICI',
+    playerStatsTitle: 'Oyuncu İstatistikleri',
     pointsSuffix: 'Puan',
     newGameBtn: 'Yeni Oyun Başlat',
   },
@@ -223,13 +241,15 @@ export const TRANSLATIONS: Record<Language, TranslationDict> = {
   en: {
     appTitle: 'HUSHWORD',
     teamsSectionTitle: 'TEAMS',
+    teamCountLabel: 'Teams',
+    teamDefaultName: (n: number) => `Team ${n}`,
+    teamNamePlaceholder: (n: number) => `Team ${n}`,
+    addPlayerBtn: 'Add Player',
+    playerPlaceholder: (n: number) => `Player ${n}`,
+    playersBadge: (n: number) => (n === 1 ? '1 player' : `${n} players`),
+    noPlayersLabel: 'No players',
+    removePlayerLabel: 'Remove player',
     gameSettings: 'GAME SETTINGS',
-    team1Label: 'Team 1 Name',
-    team2Label: 'Team 2 Name',
-    team1Default: 'Team 1',
-    team2Default: 'Team 2',
-    team1Placeholder: 'Team 1',
-    team2Placeholder: 'Team 2',
     turnDurationLabel: 'Turn Duration',
     secondsUnit: 'seconds',
     secondsShortUnit: 's',
@@ -273,6 +293,8 @@ export const TRANSLATIONS: Record<Language, TranslationDict> = {
     readySubtitle: 'Your turn! The describer should take the device.',
     startTurnBtn: 'Start Timer',
     getReadyTitle: (team: string) => `${team} Get Ready!`,
+    getReadyDescriber: (describer: string) => `Describer: ${describer}`,
+    describerLabel: 'Describer',
     countdownStart: 'GO!',
 
     // Play Screen & Swipe Stamps
@@ -284,6 +306,7 @@ export const TRANSLATIONS: Record<Language, TranslationDict> = {
     pauseScoreLabel: 'Score',
     endTurnBtn: 'End Turn',
     endTurnShortBtn: 'End',
+    endTurnConfirmBtn: 'Sure?',
     undoBtn: 'Undo',
     undoTitle: 'Undo the last action and pause the timer',
     forbiddenBtn: (p: number) => (p === 0 ? 'FORBIDDEN (0)' : `FORBIDDEN (-${p})`),
@@ -301,6 +324,7 @@ export const TRANSLATIONS: Record<Language, TranslationDict> = {
     // Summary Screen & Review Modal
     summaryTitle: 'Turn Complete!',
     summaryTeamSubtitle: (team: string) => `${team} Results`,
+    summaryTeamDescriberSubtitle: (team: string, describer: string) => `${team} · ${describer} Results`,
     summaryNetLabel: 'Net Points Earned This Turn',
     summaryCorrectLabel: 'Correct',
     summaryForbiddenLabel: 'Forbidden',
@@ -324,24 +348,32 @@ export const TRANSLATIONS: Record<Language, TranslationDict> = {
     gameOverTitle: 'Game Over!',
     winnerBanner: (team: string) => `${team} Won!`,
     drawBanner: "It's a Tie!",
+    drawTeamsBanner: (names: string) => `Tie: ${names}!`,
     finalScoresTitle: 'FINAL SCORES',
+    bestDescriberTitle: 'BEST DESCRIBER',
+    playerStatsTitle: 'Player Stats',
     pointsSuffix: 'Pts',
     newGameBtn: 'Start New Game',
   },
 };
 
-const KNOWN_DEFAULT_TEAM_NAMES: readonly [ReadonlySet<string>, ReadonlySet<string>] = [
-  new Set(['1. Takım', 'Team 1', 'Kırmızı Takım', 'Red Team']),
-  new Set(['2. Takım', 'Team 2', 'Mavi Takım', 'Blue Team']),
+const LEGACY_DEFAULT_TEAM_NAMES: readonly ReadonlySet<string>[] = [
+  new Set(['Kırmızı Takım', 'Red Team']),
+  new Set(['Mavi Takım', 'Blue Team']),
 ];
 
 /**
- * Checks whether a team name matches any built-in default (current or legacy v1)
- * for the given team slot, so language switching & v1->v2 migration only replace
- * default names while preserving custom user-entered names.
+ * Checks whether a team name matches any built-in default (current TR/EN or legacy v1)
+ * for the given 0-based team slot (0..3), so language switching & v1->v2.3 migration
+ * only replace default names while preserving custom user-entered names.
  */
-export function isDefaultTeamName(name: string, teamIndex: 0 | 1): boolean {
+export function isDefaultTeamName(name: string, teamIndex: number): boolean {
   const trimmed = name.trim();
   if (!trimmed) return true;
-  return KNOWN_DEFAULT_TEAM_NAMES[teamIndex].has(trimmed);
+  const num = teamIndex + 1;
+  if (trimmed === `${num}. Takım` || trimmed === `Team ${num}`) {
+    return true;
+  }
+  const legacySet = LEGACY_DEFAULT_TEAM_NAMES[teamIndex];
+  return legacySet ? legacySet.has(trimmed) : false;
 }

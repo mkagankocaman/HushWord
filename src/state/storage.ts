@@ -1,4 +1,11 @@
-import type { Language, SavedSettings } from '../types';
+import {
+  PLAYERS_PER_TEAM_MAX,
+  TEAM_COUNT_MAX,
+  TEAM_COUNT_MIN,
+  type Language,
+  type SavedSettings,
+  type SavedTeamConfig,
+} from '../types';
 import { TRANSLATIONS, isDefaultTeamName } from '../i18n/translations';
 
 export const STORAGE_KEYS = {
@@ -65,8 +72,8 @@ export function saveLanguage(lang: Language): void {
  * - Empty or legacy/current default names map to the active language's default ("1. Takım" / "Team 1").
  * - Custom user-entered names are preserved (trimmed & capped to 20 chars).
  */
-export function resolveTeamName(rawName: string | undefined, teamIndex: 0 | 1, lang: Language): string {
-  const defaultName = teamIndex === 0 ? TRANSLATIONS[lang].team1Default : TRANSLATIONS[lang].team2Default;
+export function resolveTeamName(rawName: string | undefined, teamIndex: number, lang: Language): string {
+  const defaultName = TRANSLATIONS[lang].teamDefaultName(teamIndex + 1);
   if (typeof rawName !== 'string') return defaultName;
   const trimmed = rawName.trim().slice(0, 20);
   if (!trimmed || isDefaultTeamName(trimmed, teamIndex)) {
@@ -75,19 +82,46 @@ export function resolveTeamName(rawName: string | undefined, teamIndex: 0 | 1, l
   return trimmed;
 }
 
+/**
+ * Sanitizes an arbitrary player-name list: trims, caps each name at 16 chars,
+ * drops empty entries, and caps the roster length at PLAYERS_PER_TEAM_MAX (10).
+ */
+export function sanitizePlayerNames(raw: unknown): string[] {
+  if (!Array.isArray(raw)) return [];
+  const cleaned: string[] = [];
+  for (const item of raw) {
+    if (cleaned.length >= PLAYERS_PER_TEAM_MAX) break;
+    if (typeof item !== 'string') continue;
+    const trimmed = item.trim().slice(0, 16);
+    if (trimmed) cleaned.push(trimmed);
+  }
+  return cleaned;
+}
+
 export interface NormalizedSettings {
-  team1: string;
-  team2: string;
+  teamCount: number;
+  teams: SavedTeamConfig[];
   timeSliderValue: number; // 15..135 (135 = infinity)
   roundsSliderValue: number; // 1..21 (21 = infinity)
   tabuPenalty: number; // 0..10
   passSliderValue: number; // 0..11 (11 = infinity)
 }
 
+function buildDefaultTeamSlots(lang: Language): SavedTeamConfig[] {
+  const slots: SavedTeamConfig[] = [];
+  for (let i = 0; i < TEAM_COUNT_MAX; i++) {
+    slots.push({
+      name: TRANSLATIONS[lang].teamDefaultName(i + 1),
+      players: [],
+    });
+  }
+  return slots;
+}
+
 export function loadSavedSettings(lang: Language): NormalizedSettings {
   const defaults: NormalizedSettings = {
-    team1: TRANSLATIONS[lang].team1Default,
-    team2: TRANSLATIONS[lang].team2Default,
+    teamCount: TEAM_COUNT_MIN,
+    teams: buildDefaultTeamSlots(lang),
     timeSliderValue: 60,
     roundsSliderValue: 3,
     tabuPenalty: 1,
@@ -101,10 +135,37 @@ export function loadSavedSettings(lang: Language): NormalizedSettings {
     if (!parsed || typeof parsed !== 'object') return defaults;
 
     const s = parsed as SavedSettings;
-    const result: NormalizedSettings = { ...defaults };
+    const result: NormalizedSettings = {
+      ...defaults,
+      teams: buildDefaultTeamSlots(lang),
+    };
 
-    result.team1 = resolveTeamName(s.team1, 0, lang);
-    result.team2 = resolveTeamName(s.team2, 1, lang);
+    if (Array.isArray(s.teams) && s.teams.length > 0) {
+      const rawCount = s.teamCount !== undefined ? Number(s.teamCount) : s.teams.length;
+      if (Number.isFinite(rawCount)) {
+        result.teamCount = Math.max(TEAM_COUNT_MIN, Math.min(TEAM_COUNT_MAX, Math.round(rawCount)));
+      }
+      for (let i = 0; i < TEAM_COUNT_MAX; i++) {
+        const entry = s.teams[i];
+        if (entry && typeof entry === 'object') {
+          result.teams[i] = {
+            name: resolveTeamName(entry.name, i, lang),
+            players: sanitizePlayerNames(entry.players),
+          };
+        }
+      }
+    } else {
+      // Automatic migration from legacy v1/v2 `team1` / `team2` format
+      result.teamCount = TEAM_COUNT_MIN;
+      result.teams[0] = {
+        name: resolveTeamName(s.team1, 0, lang),
+        players: [],
+      };
+      result.teams[1] = {
+        name: resolveTeamName(s.team2, 1, lang),
+        players: [],
+      };
+    }
 
     if (s.time !== undefined) {
       if (s.time === 'infinity' || s.time === Infinity) {

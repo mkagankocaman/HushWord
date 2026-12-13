@@ -3,15 +3,18 @@ import type { ActionType, Card, TurnHistoryItem } from '../src/types';
 import {
   advanceToNextTurn,
   applyTurnResult,
+  applyTurnToPlayerStats,
+  bestDescriber,
   calculateDraftBreakdown,
   calculateTurnBreakdown,
   calculateTurnNet,
   commitDraftHistoryTypes,
   determineWinner,
   hasDraftChanges,
+  rankTeams,
   recalculateActiveTeamScore,
 } from '../src/game/scoring';
-import { gameState } from '../src/state/gameState';
+import { createTeam, gameState } from '../src/state/gameState';
 
 const makeCard = (id: number): Card => ({
   id,
@@ -21,11 +24,9 @@ const makeCard = (id: number): Card => ({
 
 describe('scoring', () => {
   beforeEach(() => {
-    gameState.teams = [
-      { name: 'Team 1', score: 0 },
-      { name: 'Team 2', score: 0 },
-    ];
+    gameState.teams = [createTeam('Team 1'), createTeam('Team 2')];
     gameState.currentTeamIndex = 0;
+    gameState.turnDescriberIdx = null;
     gameState.currentRound = 1;
     gameState.totalRounds = 3;
     gameState.tabuPenalty = 1;
@@ -75,57 +76,141 @@ describe('scoring', () => {
     expect(recalculateActiveTeamScore()).toBe(2);
     expect(gameState.teams[0].score).toBe(6);
 
-    // User flips card #2 from correct -> tabu during review
     gameState.turnHistory[1].type = 'tabu';
     expect(recalculateActiveTeamScore()).toBe(-1);
     expect(gameState.teams[0].score).toBe(3);
 
-    // User flips card #2 from tabu -> pass during review
     gameState.turnHistory[1].type = 'pass';
     expect(recalculateActiveTeamScore()).toBe(1);
     expect(gameState.teams[0].score).toBe(5);
   });
 
-  it('determines winner or draw accurately', () => {
+  it('ranks 2 to 4 teams accurately including ties and multi-way draws', () => {
+    const t1 = { ...createTeam('Alpha'), score: 12 };
+    const t2 = { ...createTeam('Beta'), score: 9 };
+    const t3 = { ...createTeam('Gamma'), score: 12 };
+    const t4 = { ...createTeam('Delta'), score: 4 };
+
+    const tieResult = rankTeams([t1, t2, t3, t4]);
+    expect(tieResult.isDraw).toBe(true);
+    expect(tieResult.winnerIndices).toEqual([0, 2]);
+    expect(tieResult.ranked.map((r) => [r.team.name, r.rank, r.isWinner])).toEqual([
+      ['Alpha', 1, true],
+      ['Gamma', 1, true],
+      ['Beta', 3, false],
+      ['Delta', 4, false],
+    ]);
+
+    const clearWin = rankTeams([
+      { ...createTeam('T1'), score: 5 },
+      { ...createTeam('T2'), score: 11 },
+      { ...createTeam('T3'), score: 5 },
+    ]);
+    expect(clearWin.isDraw).toBe(false);
+    expect(clearWin.winnerIndices).toEqual([1]);
+    expect(clearWin.ranked.map((r) => [r.team.name, r.rank, r.isWinner])).toEqual([
+      ['T2', 1, true],
+      ['T1', 2, false],
+      ['T3', 2, false],
+    ]);
+
     expect(
       determineWinner([
-        { name: 'Team 1', score: 10 },
-        { name: 'Team 2', score: 7 },
+        { ...createTeam('Team 1'), score: 10 },
+        { ...createTeam('Team 2'), score: 7 },
       ]),
     ).toEqual({ winnerIndex: 0, isDraw: false });
-
-    expect(
-      determineWinner([
-        { name: 'Team 1', score: -2 },
-        { name: 'Team 2', score: 0 },
-      ]),
-    ).toEqual({ winnerIndex: 1, isDraw: false });
-
-    expect(
-      determineWinner([
-        { name: 'Team 1', score: 5 },
-        { name: 'Team 2', score: 5 },
-      ]),
-    ).toEqual({ winnerIndex: null, isDraw: true });
   });
 
-  it('advances teams and rounds properly and detects game over', () => {
+  it('accumulates player stats and picks Best Describer with tiebreakers', () => {
+    const teamA = createTeam('A', ['Ayşe', 'Ali']);
+    const teamB = createTeam('B', ['Can']);
+    const teamC = createTeam('C'); // 0 players
+
+    // No turns taken yet -> null
+    expect(bestDescriber([teamA, teamB, teamC], 1)).toBeNull();
+
+    // Ayşe: 4 correct, 1 tabu, 1 pass -> net 3
+    applyTurnToPlayerStats(teamA.players[0], [
+      { card: makeCard(1), type: 'correct' },
+      { card: makeCard(2), type: 'correct' },
+      { card: makeCard(3), type: 'correct' },
+      { card: makeCard(4), type: 'correct' },
+      { card: makeCard(5), type: 'tabu' },
+      { card: makeCard(6), type: 'pass' },
+    ]);
+    expect(teamA.players[0].stats).toEqual({ correct: 4, tabu: 1, pass: 1, turns: 1 });
+
+    // Can: 3 correct, 0 tabu -> net 3 (tied on net, fewer correct -> Ayşe wins)
+    applyTurnToPlayerStats(teamB.players[0], [
+      { card: makeCard(7), type: 'correct' },
+      { card: makeCard(8), type: 'correct' },
+      { card: makeCard(9), type: 'correct' },
+    ]);
+    const winner1 = bestDescriber([teamA, teamB, teamC], 1);
+    expect(winner1?.player.name).toBe('Ayşe');
+    expect(winner1?.netScore).toBe(3);
+
+    // Ali: 4 correct, 0 tabu (penalty 0 -> both net 4, both 4 correct, Ali has fewer tabu -> Ali wins)
+    applyTurnToPlayerStats(teamA.players[1], [
+      { card: makeCard(10), type: 'correct' },
+      { card: makeCard(11), type: 'correct' },
+      { card: makeCard(12), type: 'correct' },
+      { card: makeCard(13), type: 'correct' },
+    ]);
+    const winnerPenalty0 = bestDescriber([teamA, teamB, teamC], 0);
+    expect(winnerPenalty0?.player.name).toBe('Ali');
+    expect(winnerPenalty0?.netScore).toBe(4);
+  });
+
+  it('rotates N teams, commits describer stats, cycles nextDescriberIdx, and detects game over', () => {
+    gameState.teams = [
+      createTeam('T1', ['P1', 'P2']),
+      createTeam('T2', ['Q1']),
+      createTeam('T3'),
+    ];
     gameState.totalRounds = 2;
     gameState.currentRound = 1;
     gameState.currentTeamIndex = 0;
 
+    // Round 1, Team 0 (P1 describes)
+    gameState.turnDescriberIdx = 0;
+    gameState.turnHistory = [{ card: makeCard(1), type: 'correct' }];
     expect(advanceToNextTurn()).toBe('ready');
+    expect(gameState.teams[0].players[0].stats).toEqual({ correct: 1, tabu: 0, pass: 0, turns: 1 });
+    expect(gameState.teams[0].nextDescriberIdx).toBe(1);
+    expect(gameState.turnDescriberIdx).toBeNull();
     expect(gameState.currentTeamIndex).toBe(1);
     expect(gameState.currentRound).toBe(1);
 
+    // Round 1, Team 1 (Q1 describes)
+    gameState.turnDescriberIdx = 0;
+    gameState.turnHistory = [{ card: makeCard(2), type: 'tabu' }];
+    expect(advanceToNextTurn()).toBe('ready');
+    expect(gameState.teams[1].players[0].stats).toEqual({ correct: 0, tabu: 1, pass: 0, turns: 1 });
+    expect(gameState.teams[1].nextDescriberIdx).toBe(0);
+    expect(gameState.currentTeamIndex).toBe(2);
+    expect(gameState.currentRound).toBe(1);
+
+    // Round 1, Team 2 (0 players) -> wraps to Round 2, Team 0
+    gameState.turnDescriberIdx = null;
+    gameState.turnHistory = [];
     expect(advanceToNextTurn()).toBe('ready');
     expect(gameState.currentTeamIndex).toBe(0);
     expect(gameState.currentRound).toBe(2);
 
+    // Round 2, Team 0 (P2 describes) -> wraps nextDescriberIdx back to 0
+    gameState.turnDescriberIdx = 1;
+    gameState.turnHistory = [
+      { card: makeCard(3), type: 'correct' },
+      { card: makeCard(4), type: 'correct' },
+    ];
     expect(advanceToNextTurn()).toBe('ready');
-    expect(gameState.currentTeamIndex).toBe(1);
-    expect(gameState.currentRound).toBe(2);
+    expect(gameState.teams[0].players[1].stats).toEqual({ correct: 2, tabu: 0, pass: 0, turns: 1 });
+    expect(gameState.teams[0].nextDescriberIdx).toBe(0);
 
+    // Round 2, Team 1 & Team 2 -> gameover
+    expect(advanceToNextTurn()).toBe('ready');
     expect(advanceToNextTurn()).toBe('gameover');
     expect(gameState.currentRound).toBe(3);
   });
@@ -159,7 +244,6 @@ describe('scoring', () => {
       netScore: 2,
     });
 
-    // Simulate user editing draft in review modal
     draft[1] = 'tabu';
     draft[2] = 'correct';
 
@@ -171,16 +255,13 @@ describe('scoring', () => {
       netScore: 0,
     });
 
-    // Committed history and team score MUST remain untouched before Save
     expect(gameState.turnHistory.map((i) => i.type)).toEqual(['correct', 'correct', 'pass']);
     expect(gameState.teams[0].score).toBe(5);
 
-    // Reverting draft back to original values disables dirty flag
     draft[1] = 'correct';
     draft[2] = 'pass';
     expect(hasDraftChanges(gameState.turnHistory, draft)).toBe(false);
 
-    // Explicitly commit a real draft change and recalculate team score
     draft[0] = 'tabu';
     expect(hasDraftChanges(gameState.turnHistory, draft)).toBe(true);
     commitDraftHistoryTypes(gameState.turnHistory, draft);

@@ -63,7 +63,19 @@ This document outlines the completed milestones and planned future stages for **
 
 ---
 
-## Stage 6: Categories & Custom Deck Selection [Planned]
+## Stage 6: HushWord v2.3 — Auto-Fit Card Words, Rolling Linear Timer, Confirmed End-Turn & 2–4 Teams with Player Rosters [Completed]
+
+- **Goal:** Prevent awkward mid-word line breaks, elevate timer smoothness and infinite-mode safety, eliminate setup scrollbar layout shifts, and generalize HushWord from 2 fixed teams to 2–4 teams with optional player rosters, rotating describers, and end-of-game player statistics.
+- **Completed Features:**
+  - **Auto-Fit Target Word Sizing (`src/ui/card/fitText.ts`):** Binary-search font sizing (`15px` floor) with atomic non-breaking word tokens guarantees single words never split mid-word while multi-word phrases stay within at most 2 lines across viewport widths and font loads.
+  - **Confirmed Infinite-Mode "End Turn" Button:** Added 2-tap inline confirmation (`Emin misin?` / `Sure?` crimson highlight with 3s auto-reset, reset on pause/commit/undo/turn transitions) so players cannot accidentally end an infinite turn.
+  - **Rolling-Digit Timer & Continuous Linear WAAPI Ring (`rollingNumber.ts`, `timerRing.ts`, `timer.ts`):** Vertical compositor-only rolling digits paired with a single continuous linear WAAPI shrinking ring and exact millisecond pause/resume tracking (`remainingMs`) so resuming never grants free rounded-up fractional seconds.
+  - **Layout-Shift-Free Setup Scrolling:** Hid `.setup-form-panel` scrollbars (`scrollbar-width: none`) with a dynamic 22px bottom fade indicator so expanding Game Settings or Team cards never shifts horizontal layout width.
+  - **2–4 Teams, Optional Player Rosters (0–10/team), Describer Rotation & Best Describer:** Generalized state, storage (with automatic legacy `team1`/`team2` migration), Ready/Countdown/Play/Pause/Summary/Game Over screens, N-team competition ranking (`rankTeams`), post-summary per-player stats (`applyTurnToPlayerStats`), and a **Best Describer** trophy card (`bestDescriber`).
+
+---
+
+## Stage 7: Categories & Custom Deck Selection [Planned]
 
 - **Goal:** Let groups tailor game nights to their favorite topics and create their own house decks.
 - **Planned Features:**
@@ -73,10 +85,9 @@ This document outlines the completed milestones and planned future stages for **
 
 ---
 
-## Stage 7: Advanced Game Modes & Analytics [Planned]
+## Stage 8: Sudden Death & Extended Match Analytics [Planned]
 
-- **Goal:** Expand replayability for larger groups and competitive game nights.
+- **Goal:** Expand replayability for competitive game nights.
 - **Planned Features:**
   - **Sudden Death Mode:** Single-card tie-breaker round when teams finish level.
-  - **3 & 4 Team Support:** Expandable team roster beyond the classic 2-team matchup.
-  - **Post-Game Statistics:** End-of-match breakdown showing top-scoring team, average guesses per turn, pass rate, and fastest rounds.
+  - **Extended Match Analytics:** Average guesses per turn, pass rate, and fastest rounds.

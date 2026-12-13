@@ -1,11 +1,11 @@
-import type { ActionType, Card, PauseReason, SwipeDir } from '../types';
+import type { ActionType, Card, PauseReason, Player, SwipeDir, TimerRunState } from '../types';
 import { soundManager } from '../audio/SoundManager';
 import { drawNextCard, markCardAsPlayed, returnCardToDeck, unmarkCardAsPlayed } from '../deck/deckManager';
 import { haptics } from '../platform/haptics';
 import { releaseWakeLock, requestWakeLock } from '../platform/wakeLock';
 import { gameState } from '../state/gameState';
 import { recalculateActiveTeamScore } from './scoring';
-import { startTurnTimer, stopCountdown, stopTurnTimer } from './timer';
+import { pauseTurnTimer, startTurnTimer, stopCountdown, stopTurnTimer } from './timer';
 
 export interface TurnCallbacks {
   onTurnStart?: (card: Card | null) => void;
@@ -15,7 +15,8 @@ export interface TurnCallbacks {
     undoFromDir?: Exclude<SwipeDir, null>,
   ) => void;
   onStatsChange?: () => void;
-  onTimerTick?: (timeLeft: number, duration: number) => void;
+  onTimerTick?: (timeLeft: number, duration: number, remainingMs: number) => void;
+  onTimerStateChange?: (state: TimerRunState, remainingMs: number, durationMs: number) => void;
   onPauseChange?: (isPaused: boolean, reason: PauseReason) => void;
   onTurnEnd?: () => void;
 }
@@ -49,25 +50,49 @@ export function canInteractWithTurn(): boolean {
   return true;
 }
 
+/**
+ * Returns the active/upcoming describer for the given team (defaults to currentTeamIndex).
+ * During active play & turn summary, returns the locked `turnDescriberIdx` player;
+ * during ready/countdown, previews `nextDescriberIdx % players.length`.
+ * Returns `null` if the team has 0 players.
+ */
+export function getCurrentDescriber(teamIndex = gameState.currentTeamIndex): Player | null {
+  const team = gameState.teams[teamIndex];
+  if (!team || team.players.length === 0) return null;
+
+  if (teamIndex === gameState.currentTeamIndex && gameState.turnDescriberIdx !== null) {
+    return team.players[gameState.turnDescriberIdx % team.players.length] ?? null;
+  }
+
+  return team.players[team.nextDescriberIdx % team.players.length] ?? null;
+}
+
 export function resetActiveTurnState(): void {
-  stopTurnTimer();
+  stopTurnTimer(callbacks.onTimerStateChange);
   stopCountdown();
 
   gameState.isAnimating = false;
   gameState.isPaused = false;
   gameState.pauseReason = 'none';
+  gameState.turnDescriberIdx = null;
   gameState.turnStats = { correct: 0, tabu: 0 };
   gameState.turnHistory = [];
   gameState.lastAction = null;
   gameState.lastTickedSecond = null;
+  gameState.turnEndTime = 0;
+  gameState.remainingMs =
+    gameState.turnDuration === Infinity ? Infinity : gameState.turnDuration * 1000;
 
   callbacks.onPauseChange?.(false, 'none');
 }
 
 function runActiveTimer(): void {
   startTurnTimer({
-    onTick: (timeLeft, duration) => {
-      callbacks.onTimerTick?.(timeLeft, duration);
+    onTick: (timeLeft, duration, remainingMs) => {
+      callbacks.onTimerTick?.(timeLeft, duration, remainingMs);
+    },
+    onStateChange: (state, remainingMs, durationMs) => {
+      callbacks.onTimerStateChange?.(state, remainingMs, durationMs);
     },
     onTimeUp: () => {
       endTurn(false);
@@ -80,12 +105,20 @@ export function startTurn(): Card | null {
 
   gameState.turnPassesLeft = gameState.passLimit;
   gameState.timeLeft = gameState.turnDuration;
+  gameState.remainingMs =
+    gameState.turnDuration === Infinity ? Infinity : gameState.turnDuration * 1000;
   gameState.lastTickedSecond = gameState.timeLeft;
+
+  const activeTeam = gameState.teams[gameState.currentTeamIndex];
+  gameState.turnDescriberIdx =
+    activeTeam && activeTeam.players.length > 0
+      ? activeTeam.nextDescriberIdx % activeTeam.players.length
+      : null;
 
   const firstCard = drawNextCard();
 
   callbacks.onStatsChange?.();
-  callbacks.onTimerTick?.(gameState.timeLeft, gameState.turnDuration);
+  callbacks.onTimerTick?.(gameState.timeLeft, gameState.turnDuration, gameState.remainingMs);
   callbacks.onTurnStart?.(firstCard);
 
   void requestWakeLock();
@@ -98,7 +131,7 @@ export function pauseManually(): void {
   if (gameState.currentScreen !== 'play') return;
   gameState.isPaused = true;
   gameState.pauseReason = 'manual';
-  stopTurnTimer();
+  pauseTurnTimer(callbacks.onTimerStateChange);
   void releaseWakeLock();
   void haptics.trigger('pass');
   callbacks.onPauseChange?.(true, 'manual');
@@ -205,10 +238,10 @@ export function undoLastAction(): Card | null {
   gameState.currentCard = previousCard;
   gameState.lastAction = null;
 
-  // Pause the timer on Undo without hiding the card
+  // Pause the timer on Undo without hiding the card, preserving exact remainingMs
   gameState.isPaused = true;
   gameState.pauseReason = 'undo';
-  stopTurnTimer();
+  pauseTurnTimer(callbacks.onTimerStateChange);
 
   const undoDir = last.swipeDir ?? actionToSwipeDir(last.type);
   callbacks.onPauseChange?.(true, 'undo');
@@ -224,14 +257,14 @@ export function endTurn(playCue = false): void {
     void haptics.trigger('timeup');
   }
 
-  stopTurnTimer();
+  stopTurnTimer(callbacks.onTimerStateChange);
   gameState.isAnimating = false;
   gameState.isPaused = false;
   gameState.pauseReason = 'none';
   void releaseWakeLock();
 
   // Baseline team score before interactive turn review adjustments
-  gameState.turnInitialTeamScore = gameState.teams[gameState.currentTeamIndex].score;
+  gameState.turnInitialTeamScore = gameState.teams[gameState.currentTeamIndex]?.score ?? 0;
   recalculateActiveTeamScore();
 
   callbacks.onPauseChange?.(false, 'none');

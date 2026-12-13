@@ -1,10 +1,11 @@
-import type { Card, PauseReason, SwipeDir } from '../../types';
+import type { Card, PauseReason, SwipeDir, TimerRunState } from '../../types';
 import { soundManager } from '../../audio/SoundManager';
 import {
   canInteractWithTurn,
   canPassCurrentTurn,
   commitAction,
   endTurn,
+  getCurrentDescriber,
   pauseManually,
   resumeGame,
   swipeDirToAction,
@@ -14,27 +15,33 @@ import { t } from '../../i18n';
 import { haptics } from '../../platform/haptics';
 import { gameState } from '../../state/gameState';
 import { CardStack } from '../card/CardStack';
+import { RollingNumber } from '../rollingNumber';
+import { TimerRing } from '../timerRing';
 
 let cardStack: CardStack | null = null;
-let timerPathLength = 228;
+let rollingNumber: RollingNumber | null = null;
+let timerRing: TimerRing | null = null;
 
-function measureTimerPath(): void {
-  const timerBorder = document.getElementById('timer-border') as SVGGeometryElement | null;
-  if (!timerBorder) return;
-  try {
-    const len = timerBorder.getTotalLength();
-    if (len > 0) {
-      timerPathLength = len;
-    }
-  } catch {
-    // Fallback to default approximate perimeter
+let isConfirmingEndTurn = false;
+let endTurnConfirmTimer: number | null = null;
+
+function resetEndTurnConfirmation(): void {
+  isConfirmingEndTurn = false;
+  if (endTurnConfirmTimer !== null) {
+    window.clearTimeout(endTurnConfirmTimer);
+    endTurnConfirmTimer = null;
   }
-  timerBorder.style.strokeDasharray = String(timerPathLength);
+
+  const btnFinish = document.getElementById('btn-finish-turn');
+  const btnFinishText = document.getElementById('btn-finish-turn-text');
+  btnFinish?.classList.remove('is-confirming');
+  if (btnFinishText) {
+    btnFinishText.textContent = t('endTurnShortBtn');
+  }
 }
 
 export function applyPlayLanguage(): void {
   const textMap: Record<string, string> = {
-    'btn-finish-turn-text': t('endTurnShortBtn'),
     'lbl-stat-correct': t('statCorrect'),
     'lbl-stat-tabu': t('statForbidden'),
     'lbl-stat-pass': t('statPass'),
@@ -46,6 +53,13 @@ export function applyPlayLanguage(): void {
     const el = document.getElementById(id);
     if (el) el.textContent = val;
   });
+
+  const btnFinishText = document.getElementById('btn-finish-turn-text');
+  if (btnFinishText) {
+    btnFinishText.textContent = isConfirmingEndTurn
+      ? t('endTurnConfirmBtn')
+      : t('endTurnShortBtn');
+  }
 
   const btnFinish = document.getElementById('btn-finish-turn');
   const btnPause = document.getElementById('btn-pause');
@@ -105,29 +119,38 @@ export function updatePlayStatsUI(): void {
   cardStack?.setUndoEnabled(Boolean(gameState.lastAction));
 }
 
-export function updatePlayTimerUI(timeLeft: number, duration: number): void {
-  const timerEl = document.getElementById('play-timer');
-  const timerBorder = document.getElementById('timer-border') as SVGGeometryElement | null;
+export function updatePlayTimerState(
+  state: TimerRunState,
+  remainingMs: number,
+  durationMs: number,
+): void {
+  if (!timerRing) return;
+
+  if (state === 'running') {
+    timerRing.start(remainingMs, durationMs);
+  } else if (state === 'paused') {
+    timerRing.pause();
+  } else if (state === 'infinite') {
+    timerRing.setInfinite();
+  } else {
+    timerRing.reset();
+  }
+}
+
+export function updatePlayTimerUI(
+  timeLeft: number,
+  duration: number,
+  animateDigits = true,
+): void {
   const timerBox = document.getElementById('timer-box');
 
-  if (!timerEl) return;
-
   if (duration === Infinity || timeLeft === Infinity) {
-    timerEl.textContent = '∞';
-    if (timerBorder) {
-      timerBorder.style.strokeDashoffset = '0';
-    }
+    rollingNumber?.setValue('∞', false);
     timerBox?.classList.remove('timer-warning');
     return;
   }
 
-  timerEl.textContent = String(timeLeft);
-
-  if (timerBorder && timerPathLength > 0) {
-    const progress = duration > 0 ? Math.max(0, Math.min(1, timeLeft / duration)) : 0;
-    const offset = timerPathLength * (1 - progress);
-    timerBorder.style.strokeDashoffset = String(offset);
-  }
+  rollingNumber?.setValue(timeLeft, animateDigits);
 
   const isWarning = timeLeft <= 10 && timeLeft > 0 && !gameState.isPaused;
   timerBox?.classList.toggle('timer-warning', isWarning);
@@ -136,6 +159,7 @@ export function updatePlayTimerUI(timeLeft: number, duration: number): void {
 export function updatePlayPauseIndicator(isPaused: boolean, reason: PauseReason): void {
   const isManualPause = isPaused && reason === 'manual';
   if (isManualPause) {
+    resetEndTurnConfirmation();
     cardStack?.resetInteraction();
   }
 
@@ -153,14 +177,28 @@ export function updatePlayPauseIndicator(isPaused: boolean, reason: PauseReason)
 }
 
 export function preparePlayScreen(firstCard: Card | null): void {
-  const activeTeam = gameState.teams[gameState.currentTeamIndex];
+  resetEndTurnConfirmation();
 
+  const activeTeam = gameState.teams[gameState.currentTeamIndex];
+  const teamInfoEl = document.getElementById('play-team-info');
   const teamNameEl = document.getElementById('play-team-name');
-  const teamBadgeEl = document.getElementById('play-team-badge');
-  if (teamNameEl) teamNameEl.textContent = activeTeam.name;
-  if (teamBadgeEl) {
-    teamBadgeEl.style.backgroundColor =
-      gameState.currentTeamIndex === 0 ? 'var(--team-a)' : 'var(--team-b)';
+  if (teamInfoEl) {
+    teamInfoEl.dataset.team = String(gameState.currentTeamIndex);
+  }
+  if (teamNameEl) {
+    teamNameEl.textContent = activeTeam?.name ?? '';
+  }
+
+  const describer = getCurrentDescriber();
+  const describerRow = document.getElementById('play-describer-row');
+  const describerNameEl = document.getElementById('play-describer-name');
+  if (describerRow && describerNameEl) {
+    if (describer) {
+      describerNameEl.textContent = describer.name;
+      describerRow.classList.remove('hidden');
+    } else {
+      describerRow.classList.add('hidden');
+    }
   }
 
   const labelTabu = document.getElementById('label-tabu-btn');
@@ -176,10 +214,12 @@ export function preparePlayScreen(firstCard: Card | null): void {
 
   document.getElementById('card-container')?.classList.remove('is-pause-masked');
   if (!isInfiniteTurn) {
-    measureTimerPath();
+    timerRing?.measure();
+  } else {
+    timerRing?.setInfinite();
   }
   updatePlayStatsUI();
-  updatePlayTimerUI(gameState.timeLeft, gameState.turnDuration);
+  updatePlayTimerUI(gameState.timeLeft, gameState.turnDuration, false);
   cardStack?.resetInteraction();
   cardStack?.setUndoEnabled(false);
 
@@ -199,6 +239,8 @@ export function showCardOnPlay(
 }
 
 export function resetPlayScreen(): void {
+  resetEndTurnConfirmation();
+  timerRing?.reset();
   cardStack?.resetInteraction();
   document.getElementById('card-container')?.classList.remove('is-pause-masked');
   const timerBox = document.getElementById('timer-box');
@@ -215,12 +257,24 @@ function triggerPassAction(): void {
 }
 
 export function initPlayScreen(): void {
+  const timerTextEl = document.getElementById('play-timer');
+  if (timerTextEl && !rollingNumber) {
+    rollingNumber = new RollingNumber(timerTextEl);
+    rollingNumber.setValue(60, false);
+  }
+
+  const timerBorderEl = document.getElementById('timer-border') as SVGGeometryElement | null;
+  if (timerBorderEl && !timerRing) {
+    timerRing = new TimerRing(timerBorderEl);
+  }
+
   const cardContainer = document.getElementById('card-container');
   const edgeGlowRoot = document.getElementById('edge-glow-root');
 
   if (cardContainer && edgeGlowRoot && !cardStack) {
     cardStack = new CardStack(cardContainer, edgeGlowRoot, {
       onCommit: (dir) => {
+        resetEndTurnConfirmation();
         commitAction(swipeDirToAction(dir), dir);
       },
       onNoPassAttempt: () => {
@@ -245,6 +299,7 @@ export function initPlayScreen(): void {
       }),
       onUndoClick: () => {
         if (!canInteractWithTurn() || !gameState.lastAction) return;
+        resetEndTurnConfirmation();
         undoLastAction();
       },
     });
@@ -260,9 +315,32 @@ export function initPlayScreen(): void {
     }
   });
 
-  // Infinite-duration End Turn button
+  // Infinite-duration End Turn button with 2-tap inline confirmation ("Emin misin?" / "Sure?")
   document.getElementById('btn-finish-turn')?.addEventListener('click', () => {
     if (!canInteractWithTurn()) return;
+
+    const btnFinish = document.getElementById('btn-finish-turn');
+    const btnFinishText = document.getElementById('btn-finish-turn-text');
+
+    if (!isConfirmingEndTurn) {
+      isConfirmingEndTurn = true;
+      btnFinish?.classList.add('is-confirming');
+      if (btnFinishText) {
+        btnFinishText.textContent = t('endTurnConfirmBtn');
+      }
+      soundManager.playUiTick();
+      void haptics.trigger('warning');
+
+      if (endTurnConfirmTimer !== null) {
+        window.clearTimeout(endTurnConfirmTimer);
+      }
+      endTurnConfirmTimer = window.setTimeout(() => {
+        resetEndTurnConfirmation();
+      }, 3000);
+      return;
+    }
+
+    resetEndTurnConfirmation();
     endTurn(true);
   });
 
@@ -321,6 +399,7 @@ export function initPlayScreen(): void {
       case 'Backspace':
         if (gameState.lastAction) {
           event.preventDefault();
+          resetEndTurnConfirmation();
           undoLastAction();
         }
         break;

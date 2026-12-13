@@ -1,3 +1,4 @@
+import { getCurrentDescriber } from '../../game/turn';
 import { t } from '../../i18n';
 import { gameState } from '../../state/gameState';
 
@@ -16,6 +17,7 @@ export function initReadyScreen(callbacks: ReadyScreenCallbacks): void {
 
 export function renderReadyScreen(): void {
   const activeTeam = gameState.teams[gameState.currentTeamIndex];
+  if (!activeTeam) return;
 
   const roundBadge = document.getElementById('ready-round-badge');
   if (roundBadge) {
@@ -25,8 +27,19 @@ export function renderReadyScreen(): void {
   const readyTeamName = document.getElementById('ready-team-name');
   if (readyTeamName) {
     readyTeamName.textContent = activeTeam.name;
-    readyTeamName.classList.toggle('is-team-a', gameState.currentTeamIndex === 0);
-    readyTeamName.classList.toggle('is-team-b', gameState.currentTeamIndex === 1);
+    readyTeamName.dataset.team = String(gameState.currentTeamIndex);
+  }
+
+  const describer = getCurrentDescriber();
+  const describerBadge = document.getElementById('ready-describer-badge');
+  const describerText = document.getElementById('ready-describer-text');
+  if (describerBadge && describerText) {
+    if (describer) {
+      describerText.textContent = t('getReadyDescriber', describer.name);
+      describerBadge.classList.remove('hidden');
+    } else {
+      describerBadge.classList.add('hidden');
+    }
   }
 
   const readySubtitle = document.getElementById('ready-subtitle');
@@ -39,20 +52,36 @@ export function renderReadyScreen(): void {
     btnStartTurnText.textContent = t('startTurnBtn');
   }
 
-  const t1Label = document.getElementById('ready-score-team1-label');
-  const t1Score = document.getElementById('ready-score-team1');
-  const t2Label = document.getElementById('ready-score-team2-label');
-  const t2Score = document.getElementById('ready-score-team2');
+  const scoreboard = document.getElementById('ready-scoreboard');
+  if (scoreboard) {
+    scoreboard.textContent = '';
+    gameState.teams.forEach((team, idx) => {
+      const box = document.createElement('div');
+      box.className = `panel ready-score-box${idx === gameState.currentTeamIndex ? ' is-active' : ''}`;
+      box.dataset.team = String(idx);
 
-  if (t1Label) t1Label.textContent = gameState.teams[0].name;
-  if (t1Score) t1Score.textContent = String(gameState.teams[0].score);
-  if (t2Label) t2Label.textContent = gameState.teams[1].name;
-  if (t2Score) t2Score.textContent = String(gameState.teams[1].score);
+      const head = document.createElement('div');
+      head.className = 'ready-score-head';
 
-  const box1 = document.getElementById('ready-score-box-1');
-  const box2 = document.getElementById('ready-score-box-2');
-  if (box1) box1.classList.toggle('is-active', gameState.currentTeamIndex === 0);
-  if (box2) box2.classList.toggle('is-active', gameState.currentTeamIndex === 1);
+      const dot = document.createElement('span');
+      dot.className = 'team-dot team-dot-scoped';
+
+      const label = document.createElement('p');
+      label.className = 'ready-score-label truncate';
+      label.textContent = team.name;
+
+      head.appendChild(dot);
+      head.appendChild(label);
+
+      const scoreNum = document.createElement('p');
+      scoreNum.className = 'ready-score-num';
+      scoreNum.textContent = String(team.score);
+
+      box.appendChild(head);
+      box.appendChild(scoreNum);
+      scoreboard.appendChild(box);
+    });
+  }
 
   const btnStartTurn = document.getElementById('btn-start-turn') as HTMLButtonElement | null;
   if (btnStartTurn) {
