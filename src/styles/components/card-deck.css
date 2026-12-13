@@ -13,7 +13,7 @@
   -webkit-user-select: none;
 }
 
-/* Flat backing layer keeps decorative stacked cards safely behind 3D flips */
+/* Flat backing layer holds decorative stacked card backs underneath the active card */
 .deck-backs {
   position: absolute;
   inset: 0;
@@ -21,13 +21,20 @@
   pointer-events: none;
 }
 
-/* 3D perspective stage for active and exiting cards */
+/* Flat stage for active card (no 3D perspective) */
 .deck-stage {
   position: absolute;
   inset: 0;
   z-index: 2;
-  perspective: 1200px;
-  perspective-origin: 50% 48%;
+}
+
+/* Unclipped body-level fixed layer for cards flying off-screen (just below edge-glow z:45) */
+.card-fly-layer {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  overflow: visible;
+  z-index: 40;
 }
 
 /* ==========================================================================
@@ -120,14 +127,13 @@
 }
 
 /* ==========================================================================
-   Active Top Card (3D Two-Faced Physical Paper Card)
+   Active Top Card (Flat Matte Warm-Sand Physical Paper Card)
    ========================================================================== */
 
 .card {
   position: absolute;
   inset: 0;
   border-radius: var(--radius-card, 22px);
-  transform-style: preserve-3d;
   touch-action: none;
   cursor: grab;
   z-index: 3;
@@ -151,32 +157,32 @@
   position: absolute;
   inset: 0;
   border-radius: var(--radius-card, 22px);
-  backface-visibility: hidden;
-  -webkit-backface-visibility: hidden;
 }
 
+/* Flat cover face shown while advancing from deck-slot-1, then cross-faded out */
 .card-back-face {
-  transform: rotateY(180deg);
+  z-index: 2;
+  pointer-events: none;
   box-shadow:
     0 18px 34px -10px rgba(8, 5, 3, 0.56),
     0 6px 14px -4px rgba(8, 5, 3, 0.38);
 }
 
 .card-front {
-  transform: rotateY(0deg);
+  z-index: 1;
   background: linear-gradient(
     168deg,
-    #f7f0e2 0%,
-    var(--paper, #f3ead8) 54%,
-    var(--paper-shade, #e6dac2) 100%
+    #dccfb3 0%,
+    var(--paper, #d9ccb0) 54%,
+    var(--paper-shade, #cbbc9a) 100%
   );
   color: var(--ink, #2a1f17);
   padding: clamp(9px, 2.2vh, 13px);
   display: flex;
   flex-direction: column;
-  border: 1.5px solid rgba(42, 31, 23, 0.14);
+  border: 1.5px solid var(--paper-edge, rgba(42, 31, 23, 0.22));
   box-shadow:
-    0 1px 0 rgba(255, 255, 255, 0.65) inset,
+    0 1px 0 rgba(255, 244, 220, 0.18) inset,
     0 20px 40px -12px rgba(8, 5, 3, 0.58),
     0 8px 16px -6px rgba(8, 5, 3, 0.38),
     0 1px 2px rgba(8, 5, 3, 0.22);
@@ -217,7 +223,7 @@
   flex: 1;
   min-height: 0;
   border-radius: calc(var(--radius-card, 22px) - 8px);
-  border: 1px solid rgba(42, 31, 23, 0.12);
+  border: 1px solid rgba(42, 31, 23, 0.16);
   padding: clamp(10px, 2.2vh, 18px) clamp(14px, 4.5vw, 22px) clamp(14px, 2.6vh, 22px);
   display: flex;
   flex-direction: column;
@@ -237,9 +243,9 @@
 .card-undo-btn {
   appearance: none;
   background: transparent;
-  border: 1px solid rgba(42, 31, 23, 0.14);
+  border: 1px solid rgba(42, 31, 23, 0.2);
   border-radius: 999px;
-  color: var(--ink-soft, #6b5a4a);
+  color: #544538;
   font-family: var(--font-body, 'Inter Variable', system-ui, sans-serif);
   font-size: 0.72rem;
   font-weight: 500;
@@ -381,14 +387,14 @@
   content: '';
   flex: 1;
   height: 1px;
-  background: rgba(42, 31, 23, 0.18);
+  background: rgba(42, 31, 23, 0.22);
 }
 
 .card-divider-mark {
   width: 5px;
   height: 5px;
   margin: 0 10px;
-  border: 1px solid rgba(42, 31, 23, 0.34);
+  border: 1px solid rgba(42, 31, 23, 0.4);
   transform: rotate(45deg);
   flex-shrink: 0;
 }
@@ -426,7 +432,7 @@
   left: 26%;
   right: 26%;
   height: 1px;
-  background: rgba(42, 31, 23, 0.075);
+  background: rgba(42, 31, 23, 0.105);
 }
 
 /* ==========================================================================

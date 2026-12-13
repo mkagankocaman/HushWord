@@ -11,7 +11,7 @@ export interface TurnCallbacks {
   onTurnStart?: (card: Card | null) => void;
   onCardChange?: (
     card: Card | null,
-    mode: 'instant' | 'flip' | 'undo',
+    mode: 'instant' | 'advance' | 'undo',
     undoFromDir?: Exclude<SwipeDir, null>,
   ) => void;
   onStatsChange?: () => void;
@@ -166,7 +166,7 @@ export function commitAction(
   const nextCard = drawNextCard();
 
   callbacks.onStatsChange?.();
-  callbacks.onCardChange?.(nextCard, 'flip');
+  callbacks.onCardChange?.(nextCard, 'advance');
 
   return nextCard;
 }

@@ -10,7 +10,14 @@ import {
   onAnimSettled,
   prefersReducedMotion,
 } from './SwipeController';
-import type { CommitDir } from './swipeMath';
+import {
+  ADVANCE_CROSSFADE_MS,
+  ADVANCE_LOCK_MS,
+  ADVANCE_REVEAL_DELAY_MS,
+  type CommitDir,
+} from './swipeMath';
+
+export type CardShowMode = 'instant' | 'advance' | 'undo';
 
 export interface CardStackLabels {
   correct: string;
@@ -34,6 +41,8 @@ export interface CardStackCallbacks {
 
 interface CardNodeRefs {
   root: HTMLDivElement;
+  front: HTMLDivElement;
+  backFace: HTMLDivElement | null;
   undoBtn: HTMLButtonElement;
   undoLabel: HTMLSpanElement;
   stamp: HTMLSpanElement;
@@ -42,8 +51,9 @@ interface CardNodeRefs {
 /**
  * Physical tabletop card deck component with:
  * - 2 decorative card-back layers underneath (zero word leakage in DOM)
- * - 3D flip reveal for new cards (backface-visibility: hidden)
- * - Unified pointer swipe + button fling animation pipeline
+ * - Body-level fixed fly-layer so committed cards exit cleanly past viewport edges without clipping
+ * - Flat deck-advance reveal (no 3D flip): next card slides up face-down from deck-slot-1 and
+ *   cross-fades its front content only once seated
  * - Spring undo return from the exited direction
  */
 export class CardStack {
@@ -53,17 +63,25 @@ export class CardStack {
   private readonly swipeController: SwipeController;
 
   private readonly deckEl: HTMLDivElement;
+  private readonly slot1El: HTMLDivElement;
+  private readonly slot2El: HTMLDivElement;
   private readonly stageEl: HTMLDivElement;
+  private readonly flyLayerEl: HTMLDivElement;
 
   private topCard: CardNodeRefs | null = null;
   private activeVisualDir: CommitDir | 'no-pass' | null = null;
   private undoEnabled = false;
-  private flipLocked = false;
-  private flipUnlockTimer: number | null = null;
+  private advanceLocked = false;
+
+  private advanceRevealTimer: number | null = null;
+  private advanceUnlockTimer: number | null = null;
   private noPassClearTimer: number | null = null;
 
   private activeEntranceAnim: RunningAnimation | null = null;
   private activeNudgeAnim: RunningAnimation | null = null;
+  private slot1ShiftAnim: RunningAnimation | null = null;
+  private slot2ShiftAnim: RunningAnimation | null = null;
+  private readonly activeRevealAnims = new Set<RunningAnimation>();
   private readonly exitingAnims = new Set<RunningAnimation>();
   private destroyed = false;
 
@@ -79,12 +97,13 @@ export class CardStack {
     this.deckEl = document.createElement('div');
     this.deckEl.className = 'deck';
 
-    // Separate flat backing layer so 3D card flips inside .deck-stage never clip behind card backs.
     const backsEl = document.createElement('div');
     backsEl.className = 'deck-backs';
     backsEl.setAttribute('aria-hidden', 'true');
-    backsEl.appendChild(this.createDecorativeBack('deck-slot-2'));
-    backsEl.appendChild(this.createDecorativeBack('deck-slot-1'));
+    this.slot2El = this.createDecorativeBack('deck-slot-2');
+    this.slot1El = this.createDecorativeBack('deck-slot-1');
+    backsEl.appendChild(this.slot2El);
+    backsEl.appendChild(this.slot1El);
 
     this.stageEl = document.createElement('div');
     this.stageEl.className = 'deck-stage';
@@ -95,9 +114,15 @@ export class CardStack {
     this.containerEl.textContent = '';
     this.containerEl.appendChild(this.deckEl);
 
+    // Body-level fixed layer so flying cards never clip against #app padding or overflow rules.
+    this.flyLayerEl = document.createElement('div');
+    this.flyLayerEl.className = 'card-fly-layer';
+    this.flyLayerEl.setAttribute('aria-hidden', 'true');
+    document.body.appendChild(this.flyLayerEl);
+
     this.swipeController = new SwipeController({
       edgeGlow: this.edgeGlow,
-      canInteract: () => !this.destroyed && !this.flipLocked && this.callbacks.canInteract(),
+      canInteract: () => !this.destroyed && !this.advanceLocked && this.callbacks.canInteract(),
       canPass: () => this.callbacks.canPass(),
       onDragStart: () => {
         if (this.noPassClearTimer !== null) {
@@ -105,6 +130,9 @@ export class CardStack {
           this.noPassClearTimer = null;
         }
         this.stopTopAnimations();
+        if (this.topCard) {
+          this.ensureCardRevealed(this.topCard);
+        }
       },
       onVisualUpdate: (cardEl, state) => this.applyVisualState(cardEl, state),
       onThresholdCross: (dir) => this.callbacks.onThresholdCross?.(dir),
@@ -118,20 +146,20 @@ export class CardStack {
   /**
    * Renders a card on top of the deck.
    * - 'instant': immediate placement (turn start)
-   * - 'flip': rises face-down from deck-slot-1 and flips to reveal front
+   * - 'advance': slides forward face-down from deck-slot-1 and cross-fades to reveal once seated
    * - 'undo': springs back from the direction the undone card exited
    */
   showCard(
     card: Card,
-    mode: 'instant' | 'flip' | 'undo' = 'instant',
+    mode: CardShowMode = 'instant',
     undoFromDir?: Exclude<SwipeDir, null>,
   ): void {
     if (this.destroyed) return;
 
     this.clearTimers();
     this.stopTopAnimations();
-    // Preserve active edgeGlow.flash() across 'flip' transitions triggered by button/keyboard flings.
-    if (mode !== 'flip') {
+    // Preserve active edgeGlow.flash() across 'advance' transitions triggered by button/keyboard flings.
+    if (mode !== 'advance') {
       this.edgeGlow.clear();
     }
     this.activeVisualDir = null;
@@ -147,13 +175,15 @@ export class CardStack {
       }
     }
 
-    const nextRefs = this.createCardElement(card);
+    const withCoverBack = mode === 'advance';
+    const nextRefs = this.createCardElement(card, withCoverBack);
     this.topCard = nextRefs;
     this.stageEl.appendChild(nextRefs.root);
     this.swipeController.attach(nextRefs.root);
 
-    if (mode === 'flip') {
-      this.animateFlipIn(nextRefs.root);
+    if (mode === 'advance') {
+      this.animateDeckShift();
+      this.animateAdvanceIn(nextRefs);
     } else if (mode === 'undo') {
       this.animateUndoIn(nextRefs.root, undoFromDir);
     }
@@ -165,7 +195,7 @@ export class CardStack {
    */
   flingAndCommit(dir: Exclude<SwipeDir, null>): void {
     if (this.destroyed || !this.topCard) return;
-    if (!this.callbacks.canInteract()) return;
+    if (this.advanceLocked || !this.callbacks.canInteract()) return;
 
     if (dir === 'pass' && !this.callbacks.canPass()) {
       this.nudgeNoPass();
@@ -175,6 +205,7 @@ export class CardStack {
     const refs = this.topCard;
     this.clearTimers();
     this.stopTopAnimations();
+    this.ensureCardRevealed(refs);
     this.swipeController.detach();
     this.topCard = null;
 
@@ -258,21 +289,24 @@ export class CardStack {
     this.edgeGlow.clear();
     this.swipeController.reset();
     if (this.topCard) {
+      this.ensureCardRevealed(this.topCard);
       this.applyVisualState(this.topCard.root, { dir: null, intensity: 0, crossed: false });
     }
   }
 
-  /** Cleans up all listeners, animations, timers, and DOM nodes. */
+  /** Cleans up all listeners, animations, timers, and DOM nodes including the body fly-layer. */
   destroy(): void {
     this.destroyed = true;
     this.clearTimers();
     this.stopTopAnimations();
+    this.stopDeckShiftAnimations();
     for (const anim of this.exitingAnims) {
       anim.stop();
     }
     this.exitingAnims.clear();
     this.swipeController.detach();
     this.edgeGlow.destroy();
+    this.flyLayerEl.remove();
     this.topCard = null;
     this.containerEl.textContent = '';
   }
@@ -287,70 +321,190 @@ export class CardStack {
       this.topCard = null;
     }
 
-    const anim = animateCardFlyOff(cardEl, dir, from, velocity, () => {
+    // Reparent into the fixed body-level fly-layer using .deck-stage's untransformed rect
+    // so the card retains its exact screen position & tilt with zero jump and zero clipping.
+    const stageRect = this.stageEl.getBoundingClientRect();
+    cardEl.style.position = 'fixed';
+    cardEl.style.left = `${stageRect.left}px`;
+    cardEl.style.top = `${stageRect.top}px`;
+    cardEl.style.right = 'auto';
+    cardEl.style.bottom = 'auto';
+    cardEl.style.width = `${stageRect.width}px`;
+    cardEl.style.height = `${stageRect.height}px`;
+    cardEl.style.margin = '0';
+    cardEl.style.transform = `translate3d(${from.x}px, ${from.y}px, 0) rotate(${from.rot}deg)`;
+    this.flyLayerEl.appendChild(cardEl);
+
+    const cardSize = {
+      width: stageRect.width > 0 ? stageRect.width : 320,
+      height: stageRect.height > 0 ? stageRect.height : 440,
+    };
+
+    const anim = animateCardFlyOff(cardEl, dir, from, velocity, cardSize, () => {
       this.exitingAnims.delete(anim);
       cardEl.remove();
     });
     this.exitingAnims.add(anim);
 
-    // Fire commit immediately so score, sound, haptics, and next card flip feel instantaneous.
+    // Fire commit immediately so score, sound, haptics, and next card advance feel instantaneous.
     this.callbacks.onCommit(dir);
   }
 
-  private animateFlipIn(cardEl: HTMLDivElement): void {
+  /** Shifts the two decorative card backs forward by one stack step to convey physical depth. */
+  private animateDeckShift(): void {
+    this.stopDeckShiftAnimations();
+    if (prefersReducedMotion()) return;
+
+    this.slot1El.style.willChange = 'transform';
+    const shift1 = animate(
+      this.slot1El,
+      {
+        x: [10, -9],
+        y: [20, 11],
+        rotate: [3.2, -2.8],
+        scale: [0.955, 0.975],
+      },
+      { type: 'spring', stiffness: 360, damping: 30 },
+    );
+    this.slot1ShiftAnim = shift1;
+    onAnimSettled(shift1, () => {
+      if (this.slot1ShiftAnim === shift1) {
+        this.slot1ShiftAnim = null;
+        this.slot1El.style.transform = '';
+        this.slot1El.style.willChange = '';
+      }
+    });
+
+    this.slot2El.style.willChange = 'transform, opacity';
+    const shift2 = animate(
+      this.slot2El,
+      {
+        x: [15, 10],
+        y: [26, 20],
+        rotate: [4.1, 3.2],
+        scale: [0.93, 0.955],
+        opacity: [0.45, 1],
+      },
+      { duration: 0.26, ease: [0.22, 1, 0.36, 1] },
+    );
+    this.slot2ShiftAnim = shift2;
+    onAnimSettled(shift2, () => {
+      if (this.slot2ShiftAnim === shift2) {
+        this.slot2ShiftAnim = null;
+        this.slot2El.style.transform = '';
+        this.slot2El.style.opacity = '';
+        this.slot2El.style.willChange = '';
+      }
+    });
+  }
+
+  /**
+   * Advances the next card flat from deck-slot-1 face-down (front hidden via visibility: hidden),
+   * then cross-fades back -> front once seated (~170ms) with zero 3D rotation.
+   */
+  private animateAdvanceIn(refs: CardNodeRefs): void {
     this.callbacks.onCardFlip?.();
-    cardEl.style.willChange = 'transform, opacity';
+
+    const cardEl = refs.root;
+    cardEl.style.willChange = 'transform';
 
     if (prefersReducedMotion()) {
-      cardEl.style.opacity = '0';
-      const anim = animate(
-        cardEl,
-        { opacity: [0, 1], y: [10, 0] },
-        { duration: 0.18, ease: 'easeOut' },
-      );
-      this.activeEntranceAnim = anim;
-      onAnimSettled(anim, () => {
-        if (this.activeEntranceAnim === anim) {
-          this.activeEntranceAnim = null;
-          cardEl.style.opacity = '';
-          cardEl.style.transform = '';
-          cardEl.style.willChange = '';
-        }
-      });
+      this.advanceLocked = true;
+      this.runCrossFadeReveal(refs);
+      this.advanceUnlockTimer = window.setTimeout(() => {
+        this.advanceUnlockTimer = null;
+        this.advanceLocked = false;
+      }, ADVANCE_CROSSFADE_MS);
       return;
     }
 
-    // Lock pointer drag briefly while the card is still face-down (<90deg) to prevent accidental swipes.
-    this.flipLocked = true;
-    this.flipUnlockTimer = window.setTimeout(() => {
-      this.flipUnlockTimer = null;
-      this.flipLocked = false;
-    }, 130);
+    // Lock swipe interaction while advancing/revealing (~220ms) so unseen cards cannot be swiped.
+    this.advanceLocked = true;
+    this.advanceUnlockTimer = window.setTimeout(() => {
+      this.advanceUnlockTimer = null;
+      this.advanceLocked = false;
+    }, ADVANCE_LOCK_MS);
 
-    // Set face-down start transform synchronously to prevent any 1-frame flash of the word.
-    cardEl.style.transform = 'translate3d(-9px, 11px, 0) scale(0.975) rotate(-2.8deg) rotateY(180deg)';
+    // Synchronously start at deck-slot-1 resting coordinates (flat 2D transform, zero rotateY).
+    cardEl.style.transform = 'translate3d(-9px, 11px, 0) rotate(-2.8deg) scale(0.975)';
 
     const anim = animate(
       cardEl,
       {
-        rotateY: [180, 0],
-        scale: [0.975, 1],
         x: [-9, 0],
         y: [11, 0],
         rotate: [-2.8, 0],
+        scale: [0.975, 1],
       },
-      { duration: 0.38, ease: [0.22, 1, 0.36, 1] },
+      { type: 'spring', stiffness: 380, damping: 30 },
     );
     this.activeEntranceAnim = anim;
 
     onAnimSettled(anim, () => {
-      this.flipLocked = false;
       if (this.activeEntranceAnim === anim) {
         this.activeEntranceAnim = null;
         cardEl.style.transform = '';
         cardEl.style.willChange = '';
       }
     });
+
+    // Reveal word content via smooth cross-fade once the card has nearly seated at rest.
+    this.advanceRevealTimer = window.setTimeout(() => {
+      this.advanceRevealTimer = null;
+      if (this.topCard === refs && !this.destroyed) {
+        this.runCrossFadeReveal(refs);
+      }
+    }, ADVANCE_REVEAL_DELAY_MS);
+  }
+
+  private runCrossFadeReveal(refs: CardNodeRefs): void {
+    const duration = ADVANCE_CROSSFADE_MS / 1000;
+    const { front, backFace } = refs;
+
+    front.style.visibility = 'visible';
+    front.style.willChange = 'opacity';
+
+    const frontAnim = animate(front, { opacity: [0, 1] }, { duration, ease: 'easeOut' });
+    this.activeRevealAnims.add(frontAnim);
+    onAnimSettled(frontAnim, () => {
+      this.activeRevealAnims.delete(frontAnim);
+      front.style.opacity = '';
+      front.style.visibility = '';
+      front.style.willChange = '';
+    });
+
+    if (backFace) {
+      backFace.style.willChange = 'opacity';
+      const backAnim = animate(backFace, { opacity: [1, 0] }, { duration, ease: 'easeOut' });
+      this.activeRevealAnims.add(backAnim);
+      onAnimSettled(backAnim, () => {
+        this.activeRevealAnims.delete(backAnim);
+        backFace.remove();
+        if (refs.backFace === backFace) {
+          refs.backFace = null;
+        }
+      });
+    }
+  }
+
+  /** Immediately completes any pending cover cross-fade so front content is clean and visible. */
+  private ensureCardRevealed(refs: CardNodeRefs): void {
+    if (this.advanceRevealTimer !== null) {
+      window.clearTimeout(this.advanceRevealTimer);
+      this.advanceRevealTimer = null;
+    }
+    for (const anim of this.activeRevealAnims) {
+      anim.stop();
+    }
+    this.activeRevealAnims.clear();
+
+    refs.front.style.visibility = '';
+    refs.front.style.opacity = '';
+    refs.front.style.willChange = '';
+    if (refs.backFace) {
+      refs.backFace.remove();
+      refs.backFace = null;
+    }
   }
 
   private animateUndoIn(cardEl: HTMLDivElement, fromDir?: Exclude<SwipeDir, null>): void {
@@ -358,7 +512,7 @@ export class CardStack {
 
     if (prefersReducedMotion()) {
       cardEl.style.opacity = '0';
-      const anim = animate(cardEl, { opacity: [0, 1] }, { duration: 0.16, ease: 'easeOut' });
+      const anim = animate(cardEl, { opacity: [0, 1] }, { duration: 0.15, ease: 'easeOut' });
       this.activeEntranceAnim = anim;
       onAnimSettled(anim, () => {
         if (this.activeEntranceAnim === anim) {
@@ -425,7 +579,7 @@ export class CardStack {
       ? animate(cardEl, { opacity: [1, 0] }, { duration: 0.14, ease: 'easeOut' })
       : animate(
           cardEl,
-          { scale: [1, 0.955], y: [0, 10], opacity: [1, 0] },
+          { x: [0, -9], y: [0, 11], rotate: [0, -2.8], scale: [1, 0.975], opacity: [1, 0] },
           { duration: 0.22, ease: [0.22, 1, 0.36, 1] },
         );
 
@@ -459,16 +613,21 @@ export class CardStack {
     return pattern;
   }
 
-  private createCardElement(card: Card): CardNodeRefs {
+  private createCardElement(card: Card, withCoverBack: boolean): CardNodeRefs {
     const labels = this.callbacks.getLabels();
 
     const root = document.createElement('div');
     root.className = 'card is-top';
     root.setAttribute('role', 'group');
 
-    // Front face (cream paper + ink editorial typography)
+    // Front face (muted matte warm-sand paper + dark ink editorial typography)
     const front = document.createElement('div');
     front.className = 'card-face card-front';
+    if (withCoverBack) {
+      // Strictly hidden while sliding forward from behind the deck (privacy rule).
+      front.style.opacity = '0';
+      front.style.visibility = 'hidden';
+    }
 
     const innerFrame = document.createElement('div');
     innerFrame.className = 'card-inner-frame';
@@ -545,17 +704,19 @@ export class CardStack {
     innerFrame.appendChild(divider);
     innerFrame.appendChild(listEl);
     front.appendChild(innerFrame);
-
-    // Back face (visible while flipping from 180deg -> 90deg)
-    const backFace = document.createElement('div');
-    backFace.className = 'card-face card-back-face';
-    backFace.setAttribute('aria-hidden', 'true');
-    backFace.appendChild(this.createCardBackArtwork());
-
     root.appendChild(front);
-    root.appendChild(backFace);
 
-    const refs: CardNodeRefs = { root, undoBtn, undoLabel, stamp };
+    // Optional flat card-back cover sheet used only during 'advance' reveal (removed after fade).
+    let backFace: HTMLDivElement | null = null;
+    if (withCoverBack) {
+      backFace = document.createElement('div');
+      backFace.className = 'card-face card-back-face';
+      backFace.setAttribute('aria-hidden', 'true');
+      backFace.appendChild(this.createCardBackArtwork());
+      root.appendChild(backFace);
+    }
+
+    const refs: CardNodeRefs = { root, front, backFace, undoBtn, undoLabel, stamp };
     this.syncUndoButton(refs);
     return refs;
   }
@@ -629,13 +790,37 @@ export class CardStack {
       this.activeNudgeAnim.stop();
       this.activeNudgeAnim = null;
     }
-    this.flipLocked = false;
+    for (const anim of this.activeRevealAnims) {
+      anim.stop();
+    }
+    this.activeRevealAnims.clear();
+    this.advanceLocked = false;
+  }
+
+  private stopDeckShiftAnimations(): void {
+    if (this.slot1ShiftAnim) {
+      this.slot1ShiftAnim.stop();
+      this.slot1ShiftAnim = null;
+    }
+    if (this.slot2ShiftAnim) {
+      this.slot2ShiftAnim.stop();
+      this.slot2ShiftAnim = null;
+    }
+    this.slot1El.style.transform = '';
+    this.slot1El.style.willChange = '';
+    this.slot2El.style.transform = '';
+    this.slot2El.style.opacity = '';
+    this.slot2El.style.willChange = '';
   }
 
   private clearTimers(): void {
-    if (this.flipUnlockTimer !== null) {
-      window.clearTimeout(this.flipUnlockTimer);
-      this.flipUnlockTimer = null;
+    if (this.advanceRevealTimer !== null) {
+      window.clearTimeout(this.advanceRevealTimer);
+      this.advanceRevealTimer = null;
+    }
+    if (this.advanceUnlockTimer !== null) {
+      window.clearTimeout(this.advanceUnlockTimer);
+      this.advanceUnlockTimer = null;
     }
     if (this.noPassClearTimer !== null) {
       window.clearTimeout(this.noPassClearTimer);

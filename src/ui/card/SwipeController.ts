@@ -1,9 +1,12 @@
 import { animate } from 'motion';
 import type { EdgeGlow } from './EdgeGlow';
 import {
+  REDUCED_MOTION_EXIT_MS,
   RUBBER_BAND_LIMIT,
   SWIPE_VEL_THRESHOLD,
+  type CardSize,
   type CommitDir,
+  computeExitVector,
   computeTilt,
   getActiveEdge,
   glowIntensity,
@@ -59,14 +62,16 @@ export function prefersReducedMotion(): boolean {
 }
 
 /**
- * Animates a card flying off-screen along its direction/velocity vector,
- * or performing a subtle fade-slide when reduced motion is enabled.
+ * Animates a card flying completely off-screen along its exit vector inside the unclipped
+ * body-level fly-layer, holding full opacity for 75% of flight and fading cleanly over the last 25%.
+ * Falls back to a brief fade-slide (<=160ms) when reduced motion is preferred.
  */
 export function animateCardFlyOff(
   cardEl: HTMLElement,
   dir: CommitDir,
   from: { x: number; y: number; rot: number },
   vel: { vx: number; vy: number },
+  cardSize: CardSize,
   onDone: () => void,
 ): RunningAnimation {
   cardEl.classList.add('is-exiting');
@@ -76,7 +81,8 @@ export function animateCardFlyOff(
 
   if (prefersReducedMotion()) {
     const tx = dir === 'correct' ? 40 : dir === 'forbidden' ? -40 : 0;
-    const ty = dir === 'pass' ? -30 : 0;
+    const signY = from.y !== 0 ? Math.sign(from.y) : vel.vy !== 0 ? Math.sign(vel.vy) : -1;
+    const ty = dir === 'pass' ? signY * 32 : 0;
     anim = animate(
       cardEl,
       {
@@ -84,50 +90,30 @@ export function animateCardFlyOff(
         y: [from.y, from.y + ty],
         opacity: [1, 0],
       },
-      { duration: 0.16, ease: 'easeOut' },
+      { duration: REDUCED_MOTION_EXIT_MS / 1000, ease: 'easeOut' },
     );
   } else {
-    const vw = window.innerWidth || 420;
-    const vh = window.innerHeight || 760;
-    const rect = cardEl.getBoundingClientRect();
-    const cw = rect.width || 320;
-    const ch = rect.height || 440;
-
-    let targetX = from.x;
-    let targetY = from.y;
-    let targetRot = from.rot;
-
-    if (dir === 'correct') {
-      const boost = Math.min(220, Math.abs(vel.vx) * 140);
-      targetX = Math.max(vw * 0.95, cw * 1.45) + 120 + boost;
-      targetY = from.y + Math.max(-220, Math.min(220, vel.vy * 180)) - 14;
-      targetRot = Math.min(26, Math.max(13, from.rot + 12));
-    } else if (dir === 'forbidden') {
-      const boost = Math.min(220, Math.abs(vel.vx) * 140);
-      targetX = -(Math.max(vw * 0.95, cw * 1.45) + 120 + boost);
-      targetY = from.y + Math.max(-220, Math.min(220, vel.vy * 180)) - 14;
-      targetRot = Math.max(-26, Math.min(-13, from.rot - 12));
-    } else {
-      // Pass flies upward by default unless dragged/flicked downward.
-      const signY = from.y !== 0 ? Math.sign(from.y) : vel.vy !== 0 ? Math.sign(vel.vy) : -1;
-      const boost = Math.min(220, Math.abs(vel.vy) * 140);
-      targetX = from.x + Math.max(-160, Math.min(160, vel.vx * 160));
-      targetY = signY * (Math.max(vh * 0.85, ch * 1.35) + 120 + boost);
-      targetRot = from.rot + (from.x >= 0 ? 5 : -5);
-    }
-
-    const axisVel = dir === 'pass' ? Math.abs(vel.vy) : Math.abs(vel.vx);
-    const duration = Math.max(0.2, Math.min(0.32, 0.31 - axisVel * 0.05));
+    const exit = computeExitVector(
+      dir,
+      from,
+      vel,
+      { width: window.innerWidth || 420, height: window.innerHeight || 760 },
+      cardSize,
+    );
 
     anim = animate(
       cardEl,
       {
-        x: [from.x, targetX],
-        y: [from.y, targetY],
-        rotate: [from.rot, targetRot],
-        opacity: [1, 0.85],
+        x: [from.x, exit.targetX],
+        y: [from.y, exit.targetY],
+        rotate: [from.rot, exit.targetRot],
+        opacity: [1, 1, 0],
       },
-      { duration, ease: [0.22, 1, 0.36, 1] },
+      {
+        duration: exit.duration,
+        ease: [0.3, 0.7, 0.2, 1],
+        opacity: { duration: exit.duration, times: [0, 0.75, 1], ease: 'linear' },
+      },
     );
   }
 

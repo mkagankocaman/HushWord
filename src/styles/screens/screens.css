@@ -23,7 +23,7 @@
   letter-spacing: 0.08em;
   white-space: nowrap;
   line-height: 1;
-  color: var(--paper);
+  color: var(--text-primary);
 }
 
 .setup-form-panel {
@@ -77,7 +77,7 @@
   font-size: clamp(30px, 8.5vw, 42px);
   font-weight: 700;
   line-height: 1.1;
-  color: var(--paper);
+  color: var(--text-primary);
 }
 
 .ready-team-title.is-team-a {
@@ -157,7 +157,7 @@
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   line-height: 1;
-  color: var(--paper);
+  color: var(--text-primary);
 }
 
 /* --------------------------------------------------------------------------
@@ -198,7 +198,7 @@
 .play-team-name-text {
   font-size: clamp(13px, 3.5vw, 14.5px);
   font-weight: 700;
-  color: var(--paper);
+  color: var(--text-primary);
 }
 
 .play-controls-group {
@@ -234,7 +234,7 @@
   height: 36px;
   background-color: var(--surface-elevated);
   border: 1px solid var(--border-subtle);
-  color: var(--paper);
+  color: var(--text-primary);
   border-radius: 10px;
   cursor: pointer;
   display: inline-flex;
@@ -288,7 +288,7 @@
   align-items: center;
   justify-content: center;
   gap: 5px;
-  color: var(--paper);
+  color: var(--text-primary);
 }
 
 .timer-text-num {
@@ -428,7 +428,7 @@
   font-size: clamp(24px, 6.2vw, 30px);
   font-weight: 700;
   line-height: 1.15;
-  color: var(--paper);
+  color: var(--text-primary);
 }
 
 .summary-team-subtitle {
@@ -488,7 +488,7 @@
 .summary-history-title {
   font-size: 12px;
   font-weight: 700;
-  color: var(--paper);
+  color: var(--text-primary);
   white-space: nowrap;
 }
 
@@ -512,12 +512,12 @@
   -webkit-overflow-scrolling: touch;
 }
 
-/* Tactile mini paper slip row for each played word */
+/* Tactile mini matte-sand paper slip row for each played word */
 .history-item-card {
   background-color: var(--paper);
   color: var(--ink);
   border-radius: 11px;
-  border: 1px solid var(--paper-border);
+  border: 1px solid var(--paper-edge);
   overflow: hidden;
   flex-shrink: 0;
   box-shadow: 0 3px 10px -4px rgba(5, 3, 1, 0.45);
@@ -577,7 +577,7 @@
   display: inline-flex;
   align-items: center;
   background-color: var(--paper-shade);
-  border: 1px solid var(--paper-border);
+  border: 1px solid var(--paper-edge);
   border-radius: 8px;
   padding: 2px;
   gap: 2px;
@@ -604,18 +604,18 @@
 }
 
 .review-btn.active-correct {
-  background-color: #4a7837;
-  color: #ffffff;
+  background-color: #466f35;
+  color: #f3ead8;
 }
 
 .review-btn.active-tabu {
-  background-color: #b73849;
-  color: #ffffff;
+  background-color: #9e3544;
+  color: #f3ead8;
 }
 
 .review-btn.active-pass {
-  background-color: #b77f20;
-  color: #ffffff;
+  background-color: #875c14;
+  color: #f3ead8;
 }
 
 /* Accordion forbidden words reveal */
@@ -652,7 +652,7 @@
 
 .accordion-tag {
   background-color: var(--paper);
-  border: 1px solid var(--paper-border);
+  border: 1px solid var(--paper-edge);
   color: var(--ink);
   font-size: 10.5px;
   font-weight: 600;
@@ -687,8 +687,8 @@
   width: 68px;
   height: 68px;
   border-radius: 50%;
-  background-color: var(--paper);
-  color: var(--ink);
+  background: linear-gradient(168deg, var(--cta) 0%, var(--cta-strong) 100%);
+  color: var(--cta-ink);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -705,7 +705,7 @@
   font-family: var(--font-display);
   font-size: clamp(28px, 7.5vw, 36px);
   font-weight: 700;
-  color: var(--paper);
+  color: var(--text-primary);
   line-height: 1.1;
 }
 
@@ -764,7 +764,7 @@
 .gameover-team-name {
   font-weight: 700;
   font-size: 14px;
-  color: var(--paper);
+  color: var(--text-primary);
 }
 
 .gameover-score-text {
@@ -772,6 +772,6 @@
   font-size: clamp(19px, 5.5vw, 23px);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
-  color: var(--paper);
+  color: var(--text-primary);
   flex-shrink: 0;
 }

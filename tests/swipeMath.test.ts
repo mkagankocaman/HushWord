@@ -1,9 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import {
+  EXIT_MAX_DURATION_S,
+  EXIT_MIN_DURATION_S,
   MAX_TILT_DEG,
   RUBBER_BAND_LIMIT,
   SWIPE_DIST_THRESHOLD,
   SWIPE_VEL_THRESHOLD,
+  computeExitVector,
   computeTilt,
   edgeToCommitDir,
   getActiveEdge,
@@ -150,5 +153,69 @@ describe('drag helpers', () => {
     expect(edgeToCommitDir('left')).toBe('forbidden');
     expect(edgeToCommitDir('top')).toBe('pass');
     expect(edgeToCommitDir('bottom')).toBe('pass');
+  });
+});
+
+describe('computeExitVector', () => {
+  const viewport = { width: 390, height: 844 };
+  const card = { width: 320, height: 420 };
+
+  it('clears the viewport completely on right (correct) and left (forbidden) exits', () => {
+    const halfDiag = Math.hypot(card.width, card.height) * 0.5;
+    const right = computeExitVector('correct', { x: 0, y: 0, rot: 0 }, { vx: 0, vy: 0 }, viewport, card);
+    const left = computeExitVector('forbidden', { x: 0, y: 0, rot: 0 }, { vx: 0, vy: 0 }, viewport, card);
+
+    expect(right.targetX).toBeGreaterThan(viewport.width + halfDiag);
+    expect(right.targetRot).toBeGreaterThan(0);
+    expect(left.targetX).toBeLessThan(-(viewport.width + halfDiag));
+    expect(left.targetRot).toBeLessThan(0);
+  });
+
+  it('clears the viewport completely on upward and downward pass exits (defaults to upward)', () => {
+    const halfDiag = Math.hypot(card.width, card.height) * 0.5;
+    const passDefault = computeExitVector('pass', { x: 0, y: 0, rot: 0 }, { vx: 0, vy: 0 }, viewport, card);
+    const passUp = computeExitVector('pass', { x: 10, y: -60, rot: 0.5 }, { vx: 0, vy: -0.9 }, viewport, card);
+    const passDown = computeExitVector('pass', { x: -10, y: 60, rot: -0.5 }, { vx: 0, vy: 0.9 }, viewport, card);
+
+    expect(passDefault.targetY).toBeLessThan(-(viewport.height + halfDiag));
+    expect(passUp.targetY).toBeLessThan(-(viewport.height + halfDiag));
+    expect(passDown.targetY).toBeGreaterThan(viewport.height + halfDiag);
+  });
+
+  it('increases exit distance strictly monotonically with flick velocity in every direction', () => {
+    const speeds = [0, 0.5, 1.2, 2.5];
+
+    const rightTargets = speeds.map(
+      (v) => computeExitVector('correct', { x: 40, y: 0, rot: 2 }, { vx: v, vy: 0 }, viewport, card).targetX,
+    );
+    const leftTargets = speeds.map(
+      (v) => computeExitVector('forbidden', { x: -40, y: 0, rot: -2 }, { vx: -v, vy: 0 }, viewport, card).targetX,
+    );
+    const upTargets = speeds.map(
+      (v) => computeExitVector('pass', { x: 0, y: -40, rot: 0 }, { vx: 0, vy: -v }, viewport, card).targetY,
+    );
+    const downTargets = speeds.map(
+      (v) => computeExitVector('pass', { x: 0, y: 40, rot: 0 }, { vx: 0, vy: v }, viewport, card).targetY,
+    );
+
+    for (let i = 1; i < speeds.length; i++) {
+      expect(rightTargets[i]).toBeGreaterThan(rightTargets[i - 1]);
+      expect(leftTargets[i]).toBeLessThan(leftTargets[i - 1]);
+      expect(upTargets[i]).toBeLessThan(upTargets[i - 1]);
+      expect(downTargets[i]).toBeGreaterThan(downTargets[i - 1]);
+    }
+  });
+
+  it('keeps exit duration strictly within [0.38, 0.45] seconds across all velocities', () => {
+    for (const v of [0, 0.25, 0.8, 1.5, 4.0, 10.0]) {
+      const r = computeExitVector('correct', { x: 0, y: 0, rot: 0 }, { vx: v, vy: 0 }, viewport, card);
+      const l = computeExitVector('forbidden', { x: 0, y: 0, rot: 0 }, { vx: -v, vy: 0 }, viewport, card);
+      const p = computeExitVector('pass', { x: 0, y: -10, rot: 0 }, { vx: 0, vy: -v }, viewport, card);
+
+      for (const exit of [r, l, p]) {
+        expect(exit.duration).toBeGreaterThanOrEqual(EXIT_MIN_DURATION_S);
+        expect(exit.duration).toBeLessThanOrEqual(EXIT_MAX_DURATION_S);
+      }
+    }
   });
 });

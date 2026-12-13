@@ -184,11 +184,12 @@ export function preparePlayScreen(firstCard: Card | null): void {
 
 export function showCardOnPlay(
   card: Card | null,
-  mode: 'instant' | 'flip' | 'undo',
+  mode: 'instant' | 'flip' | 'advance' | 'undo',
   undoFromDir?: Exclude<SwipeDir, null>,
 ): void {
   if (!card) return;
-  cardStack?.showCard(card, mode, undoFromDir);
+  const stackMode = mode === 'flip' ? 'advance' : mode;
+  cardStack?.showCard(card, stackMode, undoFromDir);
 }
 
 export function resetPlayScreen(): void {

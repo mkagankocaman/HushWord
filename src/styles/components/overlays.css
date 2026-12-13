@@ -28,12 +28,13 @@
   gap: 20px;
 }
 
-/* Tactile miniature cream paper card monogram */
+/* Tactile miniature matte sand paper card monogram */
 .splash-monogram {
   width: 58px;
   height: 76px;
   border-radius: 11px;
-  background-color: var(--paper);
+  background: linear-gradient(168deg, #dccfb3 0%, var(--paper) 55%, var(--paper-shade) 100%);
+  border: 1px solid var(--paper-edge);
   padding: 5px;
   box-shadow: var(--shadow-card);
   transform: rotate(-4deg);
@@ -69,7 +70,7 @@
   letter-spacing: 0.06em;
   white-space: nowrap;
   line-height: 1;
-  color: var(--paper);
+  color: var(--text-primary);
 }
 
 .splash-bar-container {
@@ -83,7 +84,7 @@
 .splash-bar-fill {
   width: 100%;
   height: 100%;
-  background-color: var(--paper);
+  background-color: var(--cta);
   transform-origin: left center;
   transform: scaleX(0);
 }
@@ -134,7 +135,7 @@
   font-size: clamp(88px, 26vw, 132px);
   font-weight: 700;
   line-height: 1;
-  color: var(--paper);
+  color: var(--text-primary);
   font-variant-numeric: tabular-nums;
 }
 
@@ -249,7 +250,7 @@
 .pause-team-name {
   font-size: 13px;
   font-weight: 700;
-  color: var(--paper);
+  color: var(--text-primary);
 }
 
 .pause-time-display {
@@ -265,7 +266,7 @@
   font-size: clamp(54px, 15vw, 68px);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
-  color: var(--paper);
+  color: var(--text-primary);
   letter-spacing: -0.02em;
 }
 
@@ -329,7 +330,7 @@
   font-size: 17px;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
-  color: var(--paper);
+  color: var(--text-primary);
 }
 
 .pause-subtitle {
@@ -376,7 +377,7 @@
 .pause-toggle-pill[aria-checked="true"] {
   background-color: var(--surface-elevated);
   border-color: var(--act-correct-border);
-  color: var(--paper);
+  color: var(--text-primary);
 }
 
 .pause-toggle-pill[aria-checked="true"] .btn-icon {

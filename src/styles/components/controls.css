@@ -30,16 +30,16 @@
   pointer-events: none;
 }
 
-/* Tactile Cream Paper Primary CTA */
+/* Tactile Matte Warm Brass Primary CTA */
 .btn-paper {
-  background-color: var(--paper);
-  color: var(--ink);
-  border-color: rgba(255, 255, 255, 0.35);
-  box-shadow: var(--shadow-btn), 0 -2px 0 var(--paper-shade) inset;
+  background: linear-gradient(180deg, var(--cta) 0%, var(--cta-strong) 100%);
+  color: var(--cta-ink);
+  border-color: rgba(255, 236, 200, 0.18);
+  box-shadow: 0 8px 20px -6px rgba(7, 4, 2, 0.65), 0 1px 0 rgba(255, 236, 200, 0.14) inset;
 }
 
 .btn-paper:hover {
-  background-color: #f8f1e4;
+  background: linear-gradient(180deg, #c49553 0%, #ae8241 100%);
 }
 
 /* Matte Secondary / Ghost Button */
@@ -105,14 +105,14 @@
 
 .btn-lang.active {
   background-color: var(--surface-elevated);
-  color: var(--paper);
+  color: var(--text-primary);
   border-color: var(--border-strong);
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
 }
 
 .btn-lang.active .lang-code {
-  background-color: var(--paper);
-  color: var(--ink);
+  background-color: var(--cta);
+  color: var(--cta-ink);
 }
 
 /* Setup Sections & Inputs */
@@ -177,7 +177,7 @@ input[type="text"] {
   font-family: var(--font-body);
   font-size: 14px;
   font-weight: 600;
-  color: var(--paper);
+  color: var(--text-primary);
   transition: border-color 0.2s ease, background-color 0.2s ease;
   user-select: text;
   -webkit-user-select: text;
@@ -222,7 +222,7 @@ input[type="text"]::placeholder {
   font-variant-numeric: tabular-nums;
   padding: 3px 9px;
   border-radius: var(--radius-pill);
-  color: var(--paper);
+  color: var(--text-primary);
   background-color: var(--surface-elevated);
   border: 1px solid var(--border-subtle);
 }
@@ -306,7 +306,7 @@ input[type="range"]::-moz-range-thumb {
   justify-content: center;
   background-color: var(--surface-elevated);
   border: 1px solid var(--border-subtle);
-  color: var(--paper);
+  color: var(--text-primary);
   border-radius: 8px;
   cursor: pointer;
   flex-shrink: 0;
@@ -334,7 +334,7 @@ input[type="range"]::-moz-range-thumb {
   text-align: center;
   background: transparent;
   border: none;
-  color: var(--paper);
+  color: var(--text-primary);
   font-family: var(--font-display);
   font-size: 20px;
   font-weight: 700;
@@ -426,7 +426,7 @@ input[type="range"]::-moz-range-thumb {
 }
 
 .switch-toggle input:focus-visible + .slider-toggle {
-  outline: 2px solid var(--paper);
+  outline: 2px solid var(--text-primary);
   outline-offset: 2px;
 }
 
@@ -455,7 +455,7 @@ input[type="range"]::-moz-range-thumb {
   font-family: var(--font-display);
   font-size: 14px;
   font-weight: 700;
-  color: var(--paper);
+  color: var(--text-primary);
   font-variant-numeric: tabular-nums;
 }
 
@@ -532,7 +532,7 @@ input[type="range"]::-moz-range-thumb {
 .pwa-install-title {
   font-size: 12px;
   font-weight: 700;
-  color: var(--paper);
+  color: var(--text-primary);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -548,9 +548,9 @@ input[type="range"]::-moz-range-thumb {
 }
 
 .btn-pwa-install-action {
-  background-color: var(--paper);
-  border: none;
-  color: var(--ink);
+  background: linear-gradient(180deg, var(--cta) 0%, var(--cta-strong) 100%);
+  border: 1px solid rgba(255, 236, 200, 0.16);
+  color: var(--cta-ink);
   font-family: var(--font-body);
   font-size: 11px;
   font-weight: 700;
@@ -583,7 +583,7 @@ input[type="range"]::-moz-range-thumb {
   border-radius: var(--radius-ui);
   border: 1px solid var(--border-subtle);
   background-color: var(--surface);
-  color: var(--paper);
+  color: var(--text-primary);
   font-family: var(--font-body);
   font-size: clamp(10px, 2.7vw, 11.5px);
   font-weight: 700;

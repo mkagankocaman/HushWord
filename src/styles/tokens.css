@@ -8,10 +8,11 @@
   --table-800: #211812;
   --table-700: #2d2119;
 
-  /* Tactile Paper Cards & Ink */
-  --paper: #f3ead8;
-  --paper-shade: #e6dac2;
-  --paper-border: rgba(42, 31, 23, 0.14);
+  /* Tactile Paper Cards & Ink (darker matte warm sand) */
+  --paper: #d9ccb0;
+  --paper-shade: #cbbc9a;
+  --paper-edge: rgba(42, 31, 23, 0.22);
+  --paper-border: rgba(42, 31, 23, 0.18);
   --ink: #2a1f17;
   --ink-soft: #6b5a4a;
 
@@ -22,10 +23,15 @@
   --border-subtle: rgba(243, 234, 216, 0.11);
   --border-strong: rgba(243, 234, 216, 0.22);
 
-  /* Text on Dark Tabletop */
-  --text-primary: #f3ead8;
+  /* Text on Dark Tabletop (crisp warm ivory, separate from card --paper) */
+  --text-primary: #e9dfc9;
   --text-muted: #a69583;
   --text-faint: #7b6b5c;
+
+  /* Primary CTA: matte warm brass */
+  --cta: #b88a4a;
+  --cta-strong: #a37839;
+  --cta-ink: #231910;
 
   /* Teams: Terracotta & Petrol/Sage */
   --team-a: #c8643b;
