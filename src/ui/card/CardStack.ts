@@ -98,7 +98,6 @@ export class CardStack {
   private advanceLocked = false;
 
   private advanceFitTimer: number | null = null;
-  private advanceRevealTimer: number | null = null;
   private advanceUnlockTimer: number | null = null;
   private noPassClearTimer: number | null = null;
   private refitRafId: number | null = null;
@@ -231,14 +230,17 @@ export class CardStack {
     if (mode === 'advance') {
       this.animateDeckShift();
       this.animateAdvanceIn(nextRefs);
-      // Defer word measurement by 50ms while covered behind .card-back-face (220ms)
-      // so Frame 0 of card fly-out has zero synchronous forced reflow.
-      this.advanceFitTimer = window.setTimeout(() => {
-        this.advanceFitTimer = null;
-        if (!this.destroyed && this.topCard === nextRefs) {
-          fitCardWord(nextRefs.wordEl, nextRefs.wordRegion);
-        }
-      }, ADVANCE_FIT_DELAY_MS);
+      if (!prefersReducedMotion()) {
+        // Defer word measurement by 50ms while occluded behind .card-back-face (220ms),
+        // then clear visibility so the GPU pre-rasterizes .card-front 170ms before the fade begins.
+        this.advanceFitTimer = window.setTimeout(() => {
+          this.advanceFitTimer = null;
+          if (!this.destroyed && this.topCard === nextRefs) {
+            fitCardWord(nextRefs.wordEl, nextRefs.wordRegion);
+            nextRefs.front.style.visibility = '';
+          }
+        }, ADVANCE_FIT_DELAY_MS);
+      }
     } else {
       // Warm cached stage rect on turn start / undo when layout is already idle.
       this.refreshStageRectCache();
@@ -521,8 +523,8 @@ export class CardStack {
   }
 
   /**
-   * Advances the next card flat from deck-slot-1 face-down (front hidden via visibility: hidden),
-   * then cross-fades back -> front once seated (~220ms) via pure GPU-composited WAAPI.
+   * Advances the next card flat from deck-slot-1 face-down while pre-scheduling a single
+   * compositor-thread WAAPI opacity fade on `.card-back-face` (no setTimeout jitter, no dual-alpha dip).
    */
   private animateAdvanceIn(refs: CardNodeRefs): void {
     this.callbacks.onCardFlip?.();
@@ -532,7 +534,9 @@ export class CardStack {
 
     if (prefersReducedMotion()) {
       this.advanceLocked = true;
-      this.runCrossFadeReveal(refs);
+      fitCardWord(refs.wordEl, refs.wordRegion);
+      refs.front.style.visibility = '';
+      this.scheduleBackFaceFade(refs, 0);
       this.advanceUnlockTimer = window.setTimeout(() => {
         this.advanceUnlockTimer = null;
         this.advanceLocked = false;
@@ -568,63 +572,36 @@ export class CardStack {
       }
     });
 
-    // Reveal word content via smooth cross-fade once the card has nearly seated at rest.
-    this.advanceRevealTimer = window.setTimeout(() => {
-      this.advanceRevealTimer = null;
-      if (this.topCard === refs && !this.destroyed) {
-        this.runCrossFadeReveal(refs);
-      }
-    }, ADVANCE_REVEAL_DELAY_MS);
+    // Pre-schedule the reveal fade on the compositor right away so reveal timing has zero JS timer jitter.
+    this.scheduleBackFaceFade(refs, ADVANCE_REVEAL_DELAY_MS);
   }
 
-  private runCrossFadeReveal(refs: CardNodeRefs): void {
-    const { front, backFace } = refs;
+  private scheduleBackFaceFade(refs: CardNodeRefs, delayMs: number): void {
+    const { backFace } = refs;
+    if (!backFace) return;
 
-    front.style.visibility = 'visible';
-    front.style.opacity = '';
-    front.style.willChange = 'opacity';
-
-    const frontAnim = runWaapi(front, [{ opacity: 0 }, { opacity: 1 }], {
+    const backAnim = runWaapi(backFace, [{ opacity: 1 }, { opacity: 0 }], {
+      delay: delayMs,
       duration: ADVANCE_CROSSFADE_MS,
-      easing: 'ease-out',
-      fill: 'none',
+      easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
+      fill: 'forwards',
     });
-    this.activeRevealAnims.add(frontAnim);
-    onAnimSettled(frontAnim, () => {
-      this.activeRevealAnims.delete(frontAnim);
-      front.style.opacity = '';
-      front.style.visibility = '';
-      front.style.willChange = '';
+    this.activeRevealAnims.add(backAnim);
+    onAnimSettled(backAnim, () => {
+      this.activeRevealAnims.delete(backAnim);
+      backFace.remove();
+      if (refs.backFace === backFace) {
+        refs.backFace = null;
+      }
     });
-
-    if (backFace) {
-      backFace.style.willChange = 'opacity';
-      const backAnim = runWaapi(backFace, [{ opacity: 1 }, { opacity: 0 }], {
-        duration: ADVANCE_CROSSFADE_MS,
-        easing: 'ease-out',
-        fill: 'forwards',
-      });
-      this.activeRevealAnims.add(backAnim);
-      onAnimSettled(backAnim, () => {
-        this.activeRevealAnims.delete(backAnim);
-        backFace.remove();
-        if (refs.backFace === backFace) {
-          refs.backFace = null;
-        }
-      });
-    }
   }
 
-  /** Immediately completes any pending cover cross-fade so front content is clean and visible. */
+  /** Immediately completes any pending cover fade so front content is clean and visible. */
   private ensureCardRevealed(refs: CardNodeRefs): void {
     if (this.advanceFitTimer !== null) {
       window.clearTimeout(this.advanceFitTimer);
       this.advanceFitTimer = null;
       fitCardWord(refs.wordEl, refs.wordRegion);
-    }
-    if (this.advanceRevealTimer !== null) {
-      window.clearTimeout(this.advanceRevealTimer);
-      this.advanceRevealTimer = null;
     }
     for (const anim of this.activeRevealAnims) {
       anim.stop();
@@ -765,8 +742,8 @@ export class CardStack {
     const front = document.createElement('div');
     front.className = 'card-face card-front';
     if (withCoverBack) {
-      // Strictly hidden while sliding forward from behind the deck (privacy rule).
-      front.style.opacity = '0';
+      // Strictly hidden until fitCardWord completes at t=50ms, then visibility clears behind opaque backFace
+      // at full opacity=1 so the GPU pre-rasterizes the front face before the reveal fade begins.
       front.style.visibility = 'hidden';
     }
 
@@ -998,10 +975,6 @@ export class CardStack {
     if (this.advanceFitTimer !== null) {
       window.clearTimeout(this.advanceFitTimer);
       this.advanceFitTimer = null;
-    }
-    if (this.advanceRevealTimer !== null) {
-      window.clearTimeout(this.advanceRevealTimer);
-      this.advanceRevealTimer = null;
     }
     if (this.advanceUnlockTimer !== null) {
       window.clearTimeout(this.advanceUnlockTimer);

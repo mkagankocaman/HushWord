@@ -132,6 +132,7 @@
   position: absolute;
   inset: 0;
   border-radius: var(--radius-card, 22px);
+  box-shadow: 0 12px 24px -8px rgba(8, 5, 3, 0.52);
   touch-action: none;
   cursor: grab;
   z-index: 3;
@@ -158,11 +159,12 @@
   border-radius: var(--radius-card, 22px);
 }
 
-/* Flat cover face shown while advancing from deck-slot-1, then cross-faded out */
+/* Flat cover face pre-promoted on compositor while advancing from deck-slot-1, then faded out */
 .card-back-face {
   z-index: 2;
   pointer-events: none;
-  box-shadow: 0 12px 24px -8px rgba(8, 5, 3, 0.52);
+  will-change: opacity;
+  contain: layout style paint;
 }
 
 .card-front {
@@ -178,7 +180,6 @@
   display: flex;
   flex-direction: column;
   border: 1.5px solid var(--paper-edge, rgba(42, 31, 23, 0.22));
-  box-shadow: 0 12px 24px -8px rgba(8, 5, 3, 0.52);
 }
 
 /* Crisp directional border highlight when dragging past threshold (no shadow repaint) */
