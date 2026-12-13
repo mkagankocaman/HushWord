@@ -1,50 +1,57 @@
-# 🗺️ HushWord — Development Roadmap
+# HushWord — Development Roadmap
 
 This document outlines the completed milestones and planned future stages for **HushWord**, an open-source, offline-first word-guessing party game.
 
 ---
 
-## ✅ Stage 1: Interactive Round Review UI [Completed]
+## Stage 1: Interactive Round Review UI [Completed]
 
 - **Goal:** Let players and referees inspect played words and resolve disputes or accidental taps cleanly after each round.
 - **Completed Features:**
-  - Added a 3-way inline action group (`[+1 Correct]`, `[-Forbidden]`, `[0 Pass]`) to every played card row.
-  - Added immediate click audio feedback, net-score pop animation, and live score recalculation whenever a card's status is changed.
+  - Added a 3-way inline action group (`+1 Correct`, `-Forbidden`, `0 Pass`) to every played card row.
+  - Added immediate click audio feedback, net-score animation, and live score recalculation whenever a card's status is changed.
   - Added an expandable card accordion showing all 5 forbidden words directly inside the summary list.
   - Finalizes the adjusted round score only when confirming **"Next Turn"**.
 
 ---
 
-## ✅ Stage 2: Multi-Language Support (i18n) & English Deck [Completed]
+## Stage 2: Multi-Language Support (i18n) & English Deck [Completed]
 
 - **Goal:** Make HushWord globally accessible with modular localization and multi-language card decks.
 - **Completed Features:**
-  - Centralized all UI copy and tooltips in a standalone localization dictionary (`i18n.js`).
-  - Authored a 50-card curated English deck (`cards_en.js`) alongside the 483-card Turkish deck (`cards_tr.js`) under a unified English schema (`window.HUSHWORD_CARDS` with `id`, `word`, and `forbidden`).
-  - Automatic browser language detection (`navigator.language`) with English as the global default fallback.
-  - On-demand lazy deck loading so only the active language's card script is fetched and parsed.
-  - One-tap language switcher on the setup screen (🇬🇧 English / 🇹🇷 Türkçe).
-  - Language-isolated played-card persistence (`hushword_played_card_ids_en` and `hushword_played_card_ids_tr`) with seamless migration from legacy keys.
+  - Centralized all UI copy and tooltips in a typed localization dictionary (`src/i18n/translations.ts`).
+  - Authored a 50-card curated English deck (`src/decks/en.json`) alongside the 483-card Turkish deck (`src/decks/tr.json`) under a unified JSON schema (`id`, `word`, `forbidden`).
+  - Automatic browser language detection (`navigator.language`) with English fallback and one-tap **TR / EN** switching.
+  - On-demand dynamic deck loading (`import()`) and language-isolated played-card persistence (`hushword_played_card_ids_en` / `hushword_played_card_ids_tr`) with seamless legacy key migration.
 
 ---
 
-## ✅ Stage 3: Hybrid Mobile Strategy (PWA + Capacitor & Play Store Readiness) [Completed]
+## Stage 3: Hybrid Mobile Strategy (PWA + Capacitor & Play Store Readiness) [Completed]
 
-- **Goal:** Deliver a reliable offline PWA in mobile and desktop browsers while packaging cleanly for Android via Capacitor with zero bundler overhead.
+- **Goal:** Deliver a reliable offline PWA in mobile and desktop browsers while packaging cleanly for Android via Capacitor.
 - **Completed Features:**
-  - **PWA Manifest & Original Icons:** Configured `manifest.json` (standalone display, portrait orientation, `#020617` dark theme) with an original lightweight vector `icons/icon.svg` plus `192x192` and `512x512` raster PNG icons (`any` and `maskable`).
-  - **Offline Service Worker (`sw.js`):** Same-origin precaching of all runtime assets, icons, and card decks (`cards_en.js`, `cards_tr.js`), using **Network-First** for HTML navigation requests (with reliable offline fallback) and **Stale-While-Revalidate** for static assets.
-  - **Smart Screen Wake Lock:** Keeps the screen awake strictly during active gameplay turns, auto-pauses when the tab loses visibility so time never drains unnoticed, and safely re-acquires the lock upon resume.
-  - **Hardware Back-Button & Popstate Guard:** Intercepts back navigation during active turns to pause the game immediately and prompt before exiting to the setup screen.
-  - **Procedural Arcade Web Audio Synthesizer & DSP Filtering:** Zero external audio assets — bright C5–C6 major arpeggio chime (`CORRECT`), dual detuned sawtooth low-pass buzzer (`FORBIDDEN`), swept filtered white-noise whoosh (`PASS`), tape-rewind chirp (`Undo`), woodblock ticks (10s–4s), high-tension double-ping sprint (3–2–1), triple referee whistle (time up), and rising 3-2-1 start countdown.
-  - **Bi-Directional Sound & Haptics Toggles:** Instant sound and vibration toggles synchronized between the setup screen and in-game pause menu with `localStorage` persistence.
-  - **Hybrid Haptics Engine (`HapticManager`):** Distinct tactile patterns per action across Web (`navigator.vibrate`) and Android (`@capacitor/haptics`).
-  - **In-App PWA Install Banner:** Clean `beforeinstallprompt` install prompt on the setup screen that automatically hides once installed.
-  - **Isolated Capacitor Packaging:** Zero-bundler `npm run build:mobile` staging script copying only runtime web assets into `dist/` for `com.mkagankocaman.hushword`.
+  - **PWA Manifest & Original Icons:** Configured standalone portrait PWA with original vector `icon.svg` plus `192x192` and `512x512` raster PNG icons (`any` and `maskable`).
+  - **Offline Service Worker:** Precaches all runtime assets, fonts, sounds, icons, and card decks for reliable offline play.
+  - **Smart Screen Wake Lock:** Keeps the screen awake strictly during active gameplay turns, auto-pauses when the tab loses visibility, and re-acquires on resume.
+  - **Hardware Back-Button & Popstate Guard:** Intercepts back navigation during active turns to pause immediately before exiting.
+  - **Bi-Directional Sound & Haptics Toggles:** Synchronized across setup and pause screens with `localStorage` persistence and hybrid Web/Capacitor haptics.
+  - **In-App PWA Install Banner & Capacitor Packaging:** `beforeinstallprompt` install flow and clean `dist/` output for `com.mkagankocaman.hushword`.
 
 ---
 
-## 🗂️ Stage 4: Categories & Custom Deck Selection [Planned]
+## Stage 4: HushWord v2 — Vite + TypeScript Architecture, Warm Tabletop Redesign & Swipeable Card Deck [Completed]
+
+- **Goal:** Modernize the codebase into strict TypeScript modules with Vite, fix mobile layout edge cases, craft an original tactile visual language, and introduce physical drag-and-fling card gameplay with refined minimal UI audio.
+- **Completed Features:**
+  - **Vite 8 + Strict TypeScript Architecture:** Split monolithic `app.js`/`style.css` into focused modules under `src/` (`i18n`, `state`, `platform`, `audio`, `deck`, `game`, `ui/card`, `ui/screens`, `styles`), migrated card decks to dynamic JSON (`src/decks/{tr,en}.json`), added `vite-plugin-pwa` (Workbox `generateSW`), and added Vitest unit tests (`swipeMath`, `deckManager`, `scoring`).
+  - **Physical Card Deck & Swipe Physics:** Built Pointer-Events-driven 2D free drag (`SwipeController`) + `motion` spring physics (`CardStack`) with 2 privacy-safe patterned card-back layers underneath, 3D `rotateY` card-flip reveal, viewport-fixed directional edge glow (`EdgeGlow`), rubber-band resistance when passes are exhausted, unified button/keyboard fling animations, and spring Undo return.
+  - **Warm Physical Tabletop Redesign:** Replaced dark glassmorphism/emoji UI with deep espresso matte surfaces + CSP-safe inline SVG grain, warm cream paper cards, terracotta & petrol/sage team tones, local variable **Fraunces** + **Inter** fonts (`@fontsource-variable`), and tree-shaken **Lucide** SVG icons.
+  - **Critical Layout & UX Fixes:** Container-query (`cqi`) splash & setup wordmarks that never overflow on 320px viewports; full-viewport `fixed inset: 0` blurred pause overlay with card-back waiting card and two-tap exit confirmation; updated default team names (`1. Takım` / `2. Takım` and `Team 1` / `Team 2`) with seamless legacy default migration and custom-name persistence.
+  - **Minimal UI Audio Engine:** Replaced arcade oscillator synthesis with pre-decoded Web Audio `AudioBuffer` playback of subtle tactile interface sounds derived from **Kenney.nl Interface Sounds (CC0)** in `.webm` (Opus) + `.mp3` fallback.
+
+---
+
+## Stage 5: Categories & Custom Deck Selection [Planned]
 
 - **Goal:** Let groups tailor game nights to their favorite topics and create their own house decks.
 - **Planned Features:**
@@ -54,7 +61,7 @@ This document outlines the completed milestones and planned future stages for **
 
 ---
 
-## ⚙️ Stage 5: Advanced Game Modes & Analytics [Planned]
+## Stage 6: Advanced Game Modes & Analytics [Planned]
 
 - **Goal:** Expand replayability for larger groups and competitive game nights.
 - **Planned Features:**

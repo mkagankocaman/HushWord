@@ -6,29 +6,31 @@ Thank you for your interest in contributing to **HushWord**! Whether you are add
 
 ## Local Setup
 
-HushWord is a zero-bundler static web application with **zero runtime dependencies**.
+HushWord v2 is built with **Vite** and **TypeScript** (no UI framework). Requires **Node.js 20.19+**.
 
 1. Fork and clone the repository:
    ```bash
    git clone https://github.com/mkagankocaman/hushword.git
    cd hushword
    ```
-2. Start a local static server (requires Python 3):
+2. Install dependencies:
+   ```bash
+   npm install
+   ```
+3. Start the Vite dev server:
    ```bash
    npm run dev
-   # or directly:
-   python3 -m http.server 8000
    ```
-3. Open `http://localhost:8000` in your browser and test changes live (hard-refresh or unregister the Service Worker in DevTools if caching gets in the way while editing).
+4. Open the local URL shown in your terminal (default `http://localhost:5173`) and test changes live.
 
 ---
 
 ## Card Dataset Schema & Content Guidelines
 
-Card decks live in `cards_<lang>.js` (for example, `cards_en.js` and `cards_tr.js`) and assign an array of card objects to `window.HUSHWORD_CARDS`:
+Card decks are standard JSON arrays located in `src/decks/<lang>.json` (currently `src/decks/tr.json` and `src/decks/en.json`):
 
-```js
-window.HUSHWORD_CARDS = [
+```json
+[
   {
     "id": 1,
     "word": "ECLIPSE",
@@ -40,14 +42,14 @@ window.HUSHWORD_CARDS = [
       "SKY"
     ]
   }
-];
+]
 ```
 
 ### Schema Rules
 - `id`: Sequential positive integers starting at `1` (`1..N`) with no gaps or duplicates.
 - `word`: Non-empty trimmed string (the target word players must guess).
 - `forbidden`: Array of **exactly 5** non-empty trimmed strings.
-- **Uniqueness:** No duplicate `word` entries (case-insensitive) within the same deck.
+- **Uniqueness:** No duplicate `word` entries (locale-aware, case-insensitive) within the same deck.
 
 ### Original Content Guidelines
 - **100% Original Content Only:** Do **not** copy cards verbatim from Hasbro's Taboo or any other copyrighted commercial word-game deck.
@@ -64,39 +66,30 @@ window.HUSHWORD_CARDS = [
 
 Follow these steps to add full support for a new locale (replace `<lang>` with an ISO 639-1 code such as `es`, `de`, or `fr`):
 
-1. **Create the Card Deck (`cards_<lang>.js`):**
-   - Add `cards_<lang>.js` in the project root following the `window.HUSHWORD_CARDS` schema above (we recommend at least 50 original cards so players can enjoy several full rounds).
-2. **Add Translations (`i18n.js`):**
-   - Add a `<lang>` object inside `TRANSLATIONS` in `i18n.js`.
-   - Include **every key** present in `TRANSLATIONS.en` and `TRANSLATIONS.tr`, preserving exact value types (plain strings vs. arrow functions).
-3. **Wire Up the UI & Loader (`index.html` & `app.js`):**
-   - Add a language switcher button in `index.html` inside `.lang-selector-group` (e.g., `id="btn-lang-<lang>"`).
-   - Update `app.js` to recognize `<lang>` in `detectInitialLanguage()`, bind the new button in `initLanguageSwitcher()`, toggle its active state in `applyLanguageUI()`, and map `<lang>` to `cards_<lang>.js` in `loadCardDeckFile()`.
-4. **Update Offline Cache, Validation & Mobile Build:**
-   - Add `./cards_<lang>.js` to `PRECACHE_ASSETS` in `sw.js`.
-   - Add `cards_<lang>.js` to the runtime file list in `scripts/build_mobile.mjs`.
-   - Register the new deck and locale in `scripts/validate_decks.mjs`.
+1. **Create the Card Deck (`src/decks/<lang>.json`):**
+   - Add `src/decks/<lang>.json` following the JSON schema above (we recommend at least 50 original cards so players can enjoy several full rounds).
+2. **Register the Language Type & Translations:**
+   - Extend `export type Language` in `src/types.ts`.
+   - Add a `<lang>` dictionary inside `TRANSLATIONS` in `src/i18n/translations.ts` matching `TranslationDict` (100% key and value-type parity with `en` and `tr`), and add the new default team names to `KNOWN_DEFAULT_TEAM_NAMES`.
+   - Update `detectInitialLanguage()` in `src/i18n/index.ts` and `getSavedLanguage()` in `src/state/storage.ts`.
+3. **Wire Up the Dynamic Deck Loader & UI:**
+   - Map `<lang>` to `import('../decks/<lang>.json')` in `loadAndInitDeck()` inside `src/deck/deckManager.ts`.
+   - Add the language button to `.lang-selector-group` in `index.html` and wire it in `src/ui/screens/setup.ts`.
+4. **Update Validation & Tests:**
+   - Register `src/decks/<lang>.json` and `<lang>` in `scripts/validate_decks.mjs`.
+   - Add coverage in `tests/deckManager.test.ts` if appropriate.
 
 ---
 
 ## Validation & Testing Before Opening a PR
 
-Before submitting your pull request, always run the built-in validation script (requires Node.js):
+Before submitting your pull request, always run the full verification suite:
 
 ```bash
-npm run validate
-```
-
-If you changed runtime files, also verify the Capacitor mobile staging output:
-
-```bash
-npm run build:mobile
-```
-
-And check JavaScript syntax directly if you edited core scripts:
-
-```bash
-node --check app.js && node --check i18n.js && node --check sw.js
+npm run typecheck   # Strict TypeScript check (tsc --noEmit)
+npm run test        # Vitest unit tests (swipeMath, deckManager, scoring)
+npm run validate    # JSON card deck & i18n parity validation
+npm run build       # Production Vite + PWA build
 ```
 
 ---
@@ -106,9 +99,9 @@ node --check app.js && node --check i18n.js && node --check sw.js
 - **Keep PRs focused:** One logical change per pull request (e.g., a batch of new English cards, a new locale, or a targeted bug fix).
 - **Use [Conventional Commits](https://www.conventionalcommits.org/):**
   - `feat:` — new feature or capability (e.g., `feat(decks): add 30 original English cards`)
-  - `fix:` — bug fix (e.g., `fix(sw): handle offline navigation fallback`)
+  - `fix:` — bug fix (e.g., `fix(card): refine rubber-band threshold on narrow screens`)
   - `i18n:` — localization updates or new languages
   - `docs:` — documentation changes
   - `refactor:` / `style:` / `chore:` — maintenance and code cleanup
-- **No Unrelated Files:** Never commit generated artifacts (`dist/`), signing keystores, or personal editor/AI-agent configuration files.
-- **Test in a Browser:** Briefly describe what you tested in your PR description (desktop/mobile viewport, language switch, offline reload, etc.).
+- **No Unrelated Files:** Never commit generated artifacts (`dist/`), `node_modules/`, signing keystores, or personal editor/AI-agent configuration files.
+- **Test in a Browser:** Briefly describe what you tested in your PR description (desktop/mobile viewport, swipe gestures, language switch, offline reload, etc.).

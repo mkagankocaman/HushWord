@@ -1,0 +1,70 @@
+/* ==========================================================================
+   HUSHWORD v2 — DESIGN TOKENS ("Warm Physical Tabletop")
+   ========================================================================== */
+
+:root {
+  /* Tabletop Background: deep warm espresso / charcoal */
+  --table-900: #17110d;
+  --table-800: #211812;
+  --table-700: #2d2119;
+
+  /* Tactile Paper Cards & Ink */
+  --paper: #f3ead8;
+  --paper-shade: #e6dac2;
+  --paper-border: rgba(42, 31, 23, 0.14);
+  --ink: #2a1f17;
+  --ink-soft: #6b5a4a;
+
+  /* Matte Dark UI Panels on the Tabletop */
+  --surface: #221913;
+  --surface-elevated: #2c2119;
+  --surface-sunken: #19120e;
+  --border-subtle: rgba(243, 234, 216, 0.11);
+  --border-strong: rgba(243, 234, 216, 0.22);
+
+  /* Text on Dark Tabletop */
+  --text-primary: #f3ead8;
+  --text-muted: #a69583;
+  --text-faint: #7b6b5c;
+
+  /* Teams: Terracotta & Petrol/Sage */
+  --team-a: #c8643b;
+  --team-a-soft: rgba(200, 100, 59, 0.16);
+  --team-a-border: rgba(200, 100, 59, 0.42);
+  --team-b: #4f7f7a;
+  --team-b-soft: rgba(79, 127, 122, 0.18);
+  --team-b-border: rgba(79, 127, 122, 0.45);
+
+  /* Softened Organic Action Palette */
+  --act-correct: #7fb069;
+  --act-correct-soft: rgba(127, 176, 105, 0.14);
+  --act-correct-border: rgba(127, 176, 105, 0.36);
+
+  --act-forbidden: #d1495b;
+  --act-forbidden-soft: rgba(209, 73, 91, 0.14);
+  --act-forbidden-border: rgba(209, 73, 91, 0.38);
+
+  --act-pass: #e0a43a;
+  --act-pass-soft: rgba(224, 164, 58, 0.14);
+  --act-pass-border: rgba(224, 164, 58, 0.38);
+
+  /* Warm Brass Accent */
+  --accent: #d8a252;
+  --accent-soft: rgba(216, 162, 82, 0.15);
+
+  /* Radii */
+  --radius-card: 22px;
+  --radius-ui: 14px;
+  --radius-sm: 10px;
+  --radius-pill: 999px;
+
+  /* Typography */
+  --font-display: 'Fraunces Variable', Georgia, 'Times New Roman', serif;
+  --font-body: 'Inter Variable', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+
+  /* Shadows & Motion */
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --shadow-panel: 0 12px 28px -10px rgba(7, 4, 2, 0.6), 0 1px 0 rgba(243, 234, 216, 0.05) inset;
+  --shadow-card: 0 24px 48px -14px rgba(5, 3, 1, 0.72), 0 4px 12px -2px rgba(5, 3, 1, 0.4);
+  --shadow-btn: 0 6px 16px -4px rgba(7, 4, 2, 0.55);
+}

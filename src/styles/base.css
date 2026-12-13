@@ -1,0 +1,208 @@
+/* ==========================================================================
+   BASE RESET, TABLETOP TEXTURE & LAYOUT SHELL
+   ========================================================================== */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html,
+body {
+  height: 100vh;
+  height: 100dvh;
+  width: 100%;
+  background-color: var(--table-900);
+  color: var(--text-primary);
+  font-family: var(--font-body);
+  font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+  overflow: hidden;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  overscroll-behavior: none;
+}
+
+body {
+  background:
+    radial-gradient(ellipse 95% 75% at 50% 12%, var(--table-700) 0%, var(--table-800) 48%, var(--table-900) 100%);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  position: relative;
+}
+
+/* Fine matte tabletop grain via CSP-safe inline SVG data URI */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0.05;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='1'/%3E%3C/svg%3E");
+  background-repeat: repeat;
+}
+
+/* Main centered mobile-first viewport container with safe-area insets */
+#app {
+  position: relative;
+  z-index: 1;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  max-width: 440px;
+  width: 100%;
+  height: 100%;
+  margin: 0 auto;
+  padding-top: max(12px, env(safe-area-inset-top, 0px));
+  padding-bottom: max(14px, env(safe-area-inset-bottom, 14px));
+  padding-left: max(16px, env(safe-area-inset-left, 16px));
+  padding-right: max(16px, env(safe-area-inset-right, 16px));
+  justify-content: space-between;
+}
+
+/* General screen layout */
+.screen {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: clamp(8px, 1.8dvh, 14px);
+  min-height: 0;
+  width: 100%;
+}
+
+.hidden {
+  display: none !important;
+}
+
+.truncate {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Matte tabletop panel (zero glassmorphism blur) */
+.panel {
+  background-color: var(--surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-ui);
+  padding: clamp(12px, 3.2vw, 16px);
+  box-shadow: var(--shadow-panel);
+}
+
+.panel-header-title {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text-muted);
+  border-bottom: 1px solid var(--border-subtle);
+  padding-bottom: 8px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+/* Shared team indicator dots */
+.team-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  display: inline-block;
+  flex-shrink: 0;
+}
+
+.team-dot-a {
+  background-color: var(--team-a);
+}
+
+.team-dot-b {
+  background-color: var(--team-b);
+}
+
+/* Icon wrapper sizing */
+.btn-icon,
+.btn-icon-sm,
+.btn-icon-xs,
+.toggle-icon-wrap,
+.deck-info-icon,
+.timer-icon-wrap,
+.btn-action-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  line-height: 1;
+}
+
+.btn-icon svg {
+  width: 18px;
+  height: 18px;
+}
+
+.btn-icon-sm svg {
+  width: 16px;
+  height: 16px;
+}
+
+.btn-icon-xs svg {
+  width: 14px;
+  height: 14px;
+}
+
+.toggle-icon-wrap svg {
+  width: 16px;
+  height: 16px;
+  color: var(--text-muted);
+}
+
+.deck-info-icon svg {
+  width: 15px;
+  height: 15px;
+  color: var(--accent);
+}
+
+.timer-icon-wrap svg {
+  width: 14px;
+  height: 14px;
+}
+
+/* Accessible keyboard focus rings */
+button:focus-visible,
+input:focus-visible {
+  outline: 2px solid var(--paper);
+  outline-offset: 2px;
+}
+
+/* Screen entrance */
+@keyframes screenFadeSlide {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.screen-enter {
+  animation: screenFadeSlide 0.28s var(--ease-out) forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

@@ -1,60 +1,70 @@
-# HushWord 🤫
+# HushWord
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
-[![PWA: Offline-Ready](https://img.shields.io/badge/PWA-Offline--Ready-10b981.svg)](#key-features)
-[![Languages: EN & TR](https://img.shields.io/badge/Languages-EN%20%26%20TR-6366f1.svg)](#contributing--adding-languages)
-[![Dependencies: Zero Runtime](https://img.shields.io/badge/Runtime%20Dependencies-0-f59e0b.svg)](#quick-start)
+[![PWA: Offline-Ready](https://img.shields.io/badge/PWA-Offline--Ready-7fb069.svg)](#key-features)
+[![Languages: EN & TR](https://img.shields.io/badge/Languages-EN%20%26%20TR-c8643b.svg)](#contributing--adding-languages)
+[![TypeScript + Vite](https://img.shields.io/badge/Stack-TypeScript%20%2B%20Vite-4f7f7a.svg)](#quick-start)
 
-A fast, modern, open-source word-guessing party game built with zero-bundler Vanilla HTML5, CSS3, and ES6 JavaScript. Designed for game nights on phones, tablets, and desktops, **HushWord** works 100% offline as a Progressive Web App (PWA) and packages cleanly for Android via Capacitor.
+A fast, tactile, open-source word-guessing party game built with modular **TypeScript**, **Vite**, and a **warm physical tabletop** design system. Designed for game nights on phones, tablets, and desktops, **HushWord v2** works 100% offline as a Progressive Web App (PWA) and builds cleanly for Android via Capacitor.
 
-🚀 **[Play the Live Demo](https://hushhword.vercel.app)**
+**[Play the Live Demo](https://hushhword.vercel.app)**
 
 ---
 
 ## Key Features
 
-- **Multi-Language Support (EN & TR):** Ships with **483 Turkish cards** (`cards_tr.js`) and **50 English cards** (`cards_en.js`), automatic browser-locale detection (defaulting to English), one-tap language switching, lazy deck loading, and language-isolated played-card history.
-- **100% Offline PWA:** Installable on mobile and desktop home screens. Powered by a same-origin Service Worker (`sw.js`) using a **Network-First** strategy for HTML/navigation requests and **Stale-While-Revalidate** for static assets, precaching all runtime files, decks, and icons (`icon.svg`, `icon-192.png`, `icon-512.png`).
-- **Procedural Audio & Hybrid Haptics:**
-  - Built-in Web Audio API synthesizer with zero external audio files (major chime for Correct, detuned low-pass buzzer for Forbidden, filtered whoosh for Pass, rewind chirp for Undo, and whistle alarm on time-up).
-  - Synchronized vibration feedback via the Web Vibration API (`navigator.vibrate`) and Capacitor Haptics (`@capacitor/haptics`).
-  - **Last 10 Seconds Alert** (rhythmic warning ticks from 10s to 4s) and **Last 3 Seconds Sprint** (accelerated high-pitch cues with haptic pulses at 3s, 2s, and 1s).
-- **Smart Screen Wake Lock & Back-Button Protection:** Keeps the screen awake strictly during active turns, auto-pauses when the app loses focus or switches tabs, and intercepts hardware back navigation during live gameplay so turns are never lost accidentally.
-- **Instant Undo:** Misclicked a button? Tap **Undo** to restore the previous card, revert the score, and pause the timer without hiding the active card.
-- **Interactive Round Review:** After every round, expand any played card to inspect its 5 forbidden words and reclassify results (`Correct`, `Forbidden`, or `Pass`) with live net-score recalculation before advancing.
-- **Zero-Bundler Capacitor Mobile Build:** Cleanly stages only runtime web assets into `dist/` for standalone Android builds (`com.mkagankocaman.hushword`).
+- **Physical Card Deck & Swipe Physics:**
+  - Drag and fling cards freely in 2D using Pointer Events and `motion` spring physics: **Swipe Right** for Correct (`+1`), **Swipe Left** for Forbidden (`-penalty`), and **Swipe Up/Down** for Pass.
+  - **Directional Edge Glow & Stamps:** Viewport-edge radial lights (green, red, amber) intensify as you approach the commit threshold, paired with crisp card stamps and single-tap threshold haptics.
+  - **Rubber-Band Pass Guard:** When passes reach `0`, vertical drags resist with rubber-band physics, suppress amber glow, and spring back with a subtle muted cue.
+  - **Privacy-First Card Stack:** Underneath the active card sit two patterned HushWord card backs with zero next-word DOM content; new cards slide forward and flip (`rotateY`) only once committed.
+  - **Unified Controls:** Compact action buttons and desktop keyboard shortcuts (`ArrowRight`, `ArrowLeft`, `ArrowUp`/`ArrowDown`, `Space`/`Escape`, `Z`/`Backspace`) trigger the exact same fling animation pipeline as touch gestures.
+- **Warm Physical Tabletop Aesthetic:**
+  - Deep espresso tabletop background with CSP-safe inline SVG grain texture, matte dark panels, warm cream paper cards, terracotta & petrol/sage team accents, **Fraunces** display + **Inter** body local variable fonts (full Turkish glyph support), and crisp **Lucide** SVG icons.
+  - Container-query (`cqi`) responsive wordmarks that never overflow on narrow screens (320px+), and a full-viewport blurred pause overlay with a card-back waiting card and two-tap exit confirmation.
+- **Multi-Language Support (EN & TR):**
+  - Ships with **483 Turkish cards** (`src/decks/tr.json`) and **50 English cards** (`src/decks/en.json`), dynamically imported on demand (`import()`).
+  - Automatic browser-locale detection, one-tap **TR / EN** segmented switching, clean default team names (`1. Takım` / `2. Takım` and `Team 1` / `Team 2`) that preserve custom saved names, and language-isolated played-card history.
+- **Minimal UI Web Audio & Hybrid Haptics:**
+  - Pre-decoded `AudioBuffer` Web Audio engine (`SoundManager`) with zero-latency playback using subtle CC0 tactile interface sounds (`.webm` Opus with automatic `.mp3` fallback for Safari/iOS).
+  - Synchronized vibration feedback across Web (`navigator.vibrate`) and Capacitor Android (`@capacitor/haptics`), including last-10-second ticks and last-3-second urgent pulses.
+- **100% Offline PWA & Mobile Protections:**
+  - Powered by `vite-plugin-pwa` (Workbox `generateSW`, `autoUpdate`), precaching all bundles, fonts, icons, sounds, and JSON decks.
+  - Screen Wake Lock during active turns, automatic pause on background/tab switch, hardware back-button / `popstate` guard, instant **Undo**, and interactive **Round Review** accordion with live net-score recalculation.
 
 ---
 
 ## Quick Start
 
-HushWord has **zero runtime dependencies** and requires no build step for web development.
+Requires **Node.js 20.19+** (or 22+).
 
 ```bash
 # 1. Clone the repository
 git clone https://github.com/mkagankocaman/hushword.git
 cd hushword
 
-# 2. Start a local static server (requires Python 3)
+# 2. Install dependencies
+npm install
+
+# 3. Start the Vite dev server
 npm run dev
-# Or run directly without npm:
-python3 -m http.server 8000
 ```
 
-Open **`http://localhost:8000`** in your browser.
+Open the local URL printed by Vite (default `http://localhost:5173`).
 
 ---
 
 ## How to Play
 
-1. **Configure the Match:** Choose your language (English or Turkish), customize team names, turn duration, total rounds, forbidden-word penalty, pass limit, sound, and haptics on the setup screen.
-2. **Describe the Word:** One clue-giver describes the target word at the top of the card to their teammates without saying the word itself or any of the **5 forbidden words** listed below it.
-3. **Score Each Card:**
-   - **CORRECT (+1):** Tap when your team guesses the target word.
-   - **FORBIDDEN (-1):** Tap if the clue-giver uses a forbidden word or breaks a rule (penalty value is configurable in setup).
-   - **PASS:** Skip the current card (subject to your configured pass limit per turn).
-   - **Undo:** Revert the last action and pause the timer if someone misclicked.
-4. **Review & Win:** Verify or adjust played cards on the interactive Round Review screen, pass the device to the next team, and aim for the highest total score after the final round.
+1. **Configure the Match:** Choose **TR** or **EN**, customize team names, turn duration, total rounds, forbidden-word penalty, pass limit, sound, and haptics on the setup screen.
+2. **Describe the Word:** One clue-giver describes the target word at the top of the cream card to their teammates without saying the word itself or any of the **5 forbidden words** below it.
+3. **Score Each Card (Swipe, Tap, or Keyboard):**
+   - **CORRECT (+1):** Swipe **Right**, tap Correct, or press `→`.
+   - **FORBIDDEN (-penalty):** Swipe **Left**, tap Forbidden, or press `←`.
+   - **PASS:** Swipe **Up / Down**, tap Pass, or press `↑` / `↓` (subject to pass limit).
+   - **Undo:** Tap the card's **Undo** button (or `Z` / `Backspace`) to bring back the previous card and pause the timer without hiding the card.
+   - **Pause:** Tap the pause button (or `Space` / `Escape`) to hide cards behind the full-screen waiting overlay.
+4. **Review & Win:** Expand any played word on the interactive Round Review screen to check its 5 forbidden words or adjust its status (`+1`, `-penalty`, `0 Pass`) with live score recalculation before advancing to the next team.
 
 ---
 
@@ -62,52 +72,54 @@ Open **`http://localhost:8000`** in your browser.
 
 ```text
 hushword/
-├── icons/
-│   ├── icon.svg               # Original 512x512 vector app icon
-│   ├── icon-192.png           # 192x192 PWA & Apple touch icon
-│   └── icon-512.png           # 512x512 high-resolution PWA & maskable icon
+├── index.html                        # Vite entry point & semantic screen/overlay layout
+├── vite.config.ts                    # Vite 8 + vite-plugin-pwa (Workbox & Web App Manifest)
+├── tsconfig.json                     # Strict TypeScript configuration
+├── vercel.json                       # Vercel build settings, cache rules & security headers
+├── capacitor.config.json             # Capacitor Android config (webDir: dist)
+├── public/
+│   ├── icons/                        # icon.svg, icon-192.png, icon-512.png
+│   └── sounds/                       # Minimal UI audio assets (*.webm + *.mp3 + LICENSE.txt)
+├── src/
+│   ├── main.ts                       # Application bootstrap & screen wiring
+│   ├── types.ts                      # Shared TypeScript interfaces & global declarations
+│   ├── audio/SoundManager.ts         # Web Audio API pre-decoded AudioBuffer engine
+│   ├── deck/deckManager.ts           # Dynamic JSON deck loader, Fisher-Yates shuffle & history
+│   ├── decks/{tr,en}.json            # 483 Turkish cards & 50 English cards
+│   ├── game/{scoring,timer,turn}.ts  # Pure scoring logic, countdown/turn timers & turn engine
+│   ├── i18n/{translations,index}.ts  # EN/TR localization dictionary (82 keys) & helpers
+│   ├── platform/{haptics,wakeLock,navigation,pwa}.ts
+│   ├── state/{gameState,storage,preferences}.ts
+│   ├── styles/                       # Tabletop tokens, base, controls, overlays, card-deck & screens
+│   └── ui/
+│       ├── icons.ts                  # Tree-shaken Lucide SVG icon helper
+│       ├── card/{CardStack,SwipeController,EdgeGlow,swipeMath}.ts
+│       └── screens/{splash,setup,ready,countdown,play,pause,summary,gameover}.ts
 ├── scripts/
-│   ├── build_mobile.mjs       # Stages runtime-only web assets into dist/ for Capacitor
-│   ├── delete_cards.py        # Interactive card removal & sequential ID re-indexing
-│   └── validate_decks.mjs     # Validates card deck schemas & i18n key/type parity
-├── app.js                     # Game engine, Web Audio synthesizer, haptics & Wake Lock
-├── capacitor.config.json      # Capacitor Android config (com.mkagankocaman.hushword, webDir: dist)
-├── cards_en.js                # 50 English word cards (window.HUSHWORD_CARDS)
-├── cards_tr.js                # 483 Turkish word cards (window.HUSHWORD_CARDS)
-├── i18n.js                    # Localization dictionary (en & tr)
-├── index.html                 # Application layout, setup/game/review screens & PWA meta tags
-├── manifest.json              # Web App Manifest
-├── package.json               # Project metadata & developer scripts (0 runtime dependencies)
-├── style.css                  # Responsive UI, glassmorphism theme, animations & safe-area insets
-├── sw.js                      # Offline Service Worker (Network-First HTML, SWR static assets)
-├── vercel.json                # Static hosting cache rules & HTTP security headers
-├── .gitignore                 # Ignores dist/, signing keystores, local editor/agent files
-├── CONTRIBUTING.md            # Contributor guide, card schema & adding new languages
-├── LICENSE                    # MIT License
-├── README.md                  # Project overview & usage guide
-├── ROADMAP.md                 # Completed milestones & planned features
-└── SECURITY.md                # Client-side security model & vulnerability disclosure policy
+│   ├── validate_decks.mjs            # Validates JSON card decks & TS i18n key/type parity
+│   └── delete_cards.py               # Interactive card removal & sequential ID re-indexing
+└── tests/
+    ├── deckManager.test.ts           # Deck loading, persistence, undo & auto-recycle tests
+    ├── scoring.test.ts               # Pure scoring, review recalculation & round progression tests
+    └── swipeMath.test.ts             # Gesture threshold, flick velocity, rubber-band & glow tests
 ```
 
 ---
 
-## Developer Tools & Mobile Build
-
-### Validate Card Decks & Translations
-
-Requires Node.js (zero packages to install):
+## Developer Scripts & Mobile Build
 
 ```bash
-npm run validate
+npm run dev         # Start Vite dev server
+npm run typecheck   # Strict TypeScript check (tsc --noEmit)
+npm run test        # Run Vitest unit test suite
+npm run validate    # Validate src/decks/*.json & src/i18n/translations.ts parity
+npm run build       # Typecheck + production bundle + PWA Service Worker in dist/
+npm run preview     # Preview production dist/ build locally
 ```
-
-Runs `scripts/validate_decks.mjs` to verify:
-- Both `cards_tr.js` and `cards_en.js` assign `window.HUSHWORD_CARDS` to a valid array with sequential IDs (`1..N`), non-empty target words, exactly 5 non-empty forbidden words per card, and zero case-insensitive duplicates.
-- `i18n.js` has 100% key and value-type parity across supported locales.
 
 ### Manage & Re-Index Cards
 
-Interactively remove cards by ID and re-index the remaining deck sequentially from `1`:
+Interactively remove cards by ID from `src/decks/tr.json` or `src/decks/en.json` and re-index IDs sequentially from `1`:
 
 ```bash
 python3 scripts/delete_cards.py
@@ -115,17 +127,13 @@ python3 scripts/delete_cards.py
 
 ### Build for Android with Capacitor
 
-HushWord isolates mobile web assets in `dist/` (`capacitor.config.json` sets `"appId": "com.mkagankocaman.hushword"` and `"webDir": "dist"`), ensuring repository scripts, docs, and dotfiles are never bundled into native packages.
+`capacitor.config.json` points `webDir` to `dist` (`appId: com.mkagankocaman.hushword`):
 
 ```bash
-# 1. Copy runtime web assets into dist/
-npm run build:mobile
+# Build production web assets and sync Android project
+npm run cap:sync
 
-# 2. Initialize / sync the Android project (requires Capacitor CLI installed globally or locally)
-npx cap add android   # first time only
-npx cap sync android
-
-# 3. Open in Android Studio to build or run
+# Open in Android Studio (after first-time `npx cap add android`)
 npx cap open android
 ```
 
@@ -135,7 +143,7 @@ npx cap open android
 
 Contributions of all kinds are welcome — especially new original word cards, additional language translations, accessibility improvements, and bug fixes!
 
-- See [CONTRIBUTING.md](CONTRIBUTING.md) for local setup, the `window.HUSHWORD_CARDS` JSON schema, original-content guidelines, step-by-step instructions for adding a new language, and PR conventions.
+- See [CONTRIBUTING.md](CONTRIBUTING.md) for local setup, the JSON card schema (`src/decks/*.json`), original-content guidelines, adding a new language, and PR conventions.
 - See [ROADMAP.md](ROADMAP.md) for completed milestones and upcoming feature ideas.
 - See [SECURITY.md](SECURITY.md) for our privacy posture and private vulnerability reporting process.
 
@@ -143,10 +151,10 @@ Contributions of all kinds are welcome — especially new original word cards, a
 
 ## Third-Party Credits
 
-HushWord uses inline SVG UI icons adapted from the following open-source icon libraries:
-
-- **[Feather Icons](https://feathericons.com/)** — MIT License
-- **[Lucide Icons](https://lucide.dev/)** — ISC License
+- **Sound Effects:** Derived from **[Kenney — Interface Sounds](https://kenney.nl/assets/interface-sounds)** — **CC0 1.0 Universal (Public Domain)** (see [`public/sounds/LICENSE.txt`](public/sounds/LICENSE.txt)).
+- **Icons:** **[Lucide Icons](https://lucide.dev/)** — ISC License.
+- **Typography:** **[Fraunces](https://fraunces.undercase.xyz/)** & **[Inter](https://rsms.me/inter/)** bundled locally via **[Fontsource](https://fontsource.org/)** — SIL Open Font License 1.1.
+- **Animations:** **[Motion](https://motion.dev/)** — MIT License.
 
 ---
 

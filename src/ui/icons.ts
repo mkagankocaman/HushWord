@@ -1,0 +1,94 @@
+import {
+  createElement,
+  ArrowRight,
+  Check,
+  ChevronDown,
+  Clock,
+  Download,
+  Flag,
+  Home,
+  Layers,
+  Minus,
+  Pause,
+  Play,
+  Plus,
+  RotateCcw,
+  Scale,
+  SkipForward,
+  Trophy,
+  Undo2,
+  Vibrate,
+  VibrateOff,
+  Volume2,
+  VolumeX,
+  XCircle,
+  type IconNode,
+} from 'lucide';
+
+const ICONS = {
+  arrowRight: ArrowRight,
+  check: Check,
+  chevronDown: ChevronDown,
+  clock: Clock,
+  download: Download,
+  flag: Flag,
+  home: Home,
+  layers: Layers,
+  minus: Minus,
+  pause: Pause,
+  play: Play,
+  plus: Plus,
+  rotateCcw: RotateCcw,
+  scale: Scale,
+  skipForward: SkipForward,
+  trophy: Trophy,
+  undo2: Undo2,
+  vibrate: Vibrate,
+  vibrateOff: VibrateOff,
+  volume2: Volume2,
+  volumeX: VolumeX,
+  xCircle: XCircle,
+} satisfies Record<string, IconNode>;
+
+export type IconName = keyof typeof ICONS;
+
+/**
+ * Creates a tree-shaken Lucide SVG element with clean accessibility defaults.
+ */
+export function createIcon(
+  name: IconName,
+  attrs: Record<string, string | number> = {},
+): SVGElement {
+  const iconNode = ICONS[name];
+  return createElement(iconNode, {
+    'aria-hidden': 'true',
+    'stroke-width': 2.2,
+    ...attrs,
+  });
+}
+
+/**
+ * Replaces the contents of a container element with a single Lucide icon.
+ */
+export function mountIcon(
+  container: HTMLElement | null,
+  name: IconName,
+  attrs?: Record<string, string | number>,
+): void {
+  if (!container) return;
+  container.textContent = '';
+  container.appendChild(createIcon(name, attrs));
+}
+
+/**
+ * Hydrates all `[data-icon]` placeholders inside the given root node.
+ */
+export function hydrateIcons(root: ParentNode = document): void {
+  const nodes = root.querySelectorAll<HTMLElement>('[data-icon]');
+  nodes.forEach((el) => {
+    const iconKey = el.dataset.icon;
+    if (iconKey && iconKey in ICONS) {
+      mountIcon(el, iconKey as IconName);
+    }
+  });
+}

@@ -1,27 +1,28 @@
 #!/usr/bin/env node
 /**
- * HushWord - Deck & Localization Validator
+ * HushWord v2 — Deck & Localization Validator
  *
- * Zero-dependency ES module script that validates:
- *  1. Card decks (cards_tr.js, cards_en.js): valid JS assigning window.HUSHWORD_CARDS
- *     to a non-empty array with sequential IDs (1..N), non-empty trimmed "word",
- *     exactly 5 non-empty trimmed "forbidden" strings, and zero duplicate target words.
- *  2. Localization dictionary (i18n.js): valid JS defining TRANSLATIONS with both
- *     "en" and "tr" locales having 100% identical key sets and matching value types.
+ * Validates:
+ *  1. JSON card decks (src/decks/tr.json, src/decks/en.json): valid JSON non-empty array
+ *     with sequential IDs (1..N), non-empty trimmed "word", exactly 5 non-empty trimmed
+ *     "forbidden" strings, and zero duplicate target words.
+ *  2. Localization dictionary (src/i18n/translations.ts): valid TypeScript exporting
+ *     TRANSLATIONS with both "en" and "tr" locales having 100% identical key sets
+ *     and matching value types (non-empty string or function).
  */
 
 import fs from "node:fs";
 import path from "node:path";
-import vm from "node:vm";
 import { fileURLToPath } from "node:url";
+import { transformWithOxc } from "vite";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const ROOT_DIR = path.resolve(__dirname, "..");
 
 const DECKS = [
-  { file: "cards_tr.js", locale: "tr-TR", label: "Turkish" },
-  { file: "cards_en.js", locale: "en-US", label: "English" },
+  { file: "src/decks/tr.json", locale: "tr-TR", label: "Turkish" },
+  { file: "src/decks/en.json", locale: "en-US", label: "English" },
 ];
 
 const errors = [];
@@ -50,21 +51,16 @@ function validateDeck({ file, locale, label }) {
     return;
   }
 
-  const sandbox = { window: {} };
+  let cards;
   try {
-    vm.runInNewContext(source, sandbox, { filename: file });
+    cards = JSON.parse(source);
   } catch (err) {
-    addError(file, `Invalid JavaScript syntax or runtime error: ${err.message}`);
+    addError(file, `Invalid JSON syntax: ${err.message}`);
     return;
   }
 
-  if ("TABOO_CARDS" in sandbox.window) {
-    addError(file, "Found legacy global window.TABOO_CARDS; use window.HUSHWORD_CARDS instead.");
-  }
-
-  const cards = sandbox.window.HUSHWORD_CARDS;
   if (!Array.isArray(cards) || cards.length === 0) {
-    addError(file, "window.HUSHWORD_CARDS must be assigned to a non-empty array.");
+    addError(file, "Deck JSON must be a non-empty array of cards.");
     return;
   }
 
@@ -86,17 +82,25 @@ function validateDeck({ file, locale, label }) {
     }
 
     if ("kelime" in card || "yasakli_kelimeler" in card) {
-      recordDeckError(`${ref}: uses legacy keys ("kelime"/"yasakli_kelimeler"); migrate to "word"/"forbidden".`);
+      recordDeckError(
+        `${ref}: uses legacy keys ("kelime"/"yasakli_kelimeler"); migrate to "word"/"forbidden".`
+      );
     }
 
     if (!Number.isInteger(card.id) || card.id !== expectedId) {
-      recordDeckError(`${ref}: expected sequential integer id ${expectedId}, got ${JSON.stringify(card.id)}.`);
+      recordDeckError(
+        `${ref}: expected sequential integer id ${expectedId}, got ${JSON.stringify(card.id)}.`
+      );
     }
 
     if (typeof card.word !== "string" || card.word.trim().length === 0) {
-      recordDeckError(`${ref}: "word" must be a non-empty string, got ${JSON.stringify(card.word)}.`);
+      recordDeckError(
+        `${ref}: "word" must be a non-empty string, got ${JSON.stringify(card.word)}.`
+      );
     } else if (card.word !== card.word.trim()) {
-      recordDeckError(`${ref}: "word" contains leading or trailing whitespace: ${JSON.stringify(card.word)}.`);
+      recordDeckError(
+        `${ref}: "word" contains leading or trailing whitespace: ${JSON.stringify(card.word)}.`
+      );
     } else {
       const normalized = card.word.toLocaleLowerCase(locale);
       if (seenWords.has(normalized)) {
@@ -132,12 +136,14 @@ function validateDeck({ file, locale, label }) {
   }
 
   if (deckErrorCount === 0) {
-    summaries.push(`${file} (${label}): ${cards.length} valid cards (IDs 1..${cards.length}, 0 duplicates)`);
+    summaries.push(
+      `${file} (${label}): ${cards.length} valid cards (IDs 1..${cards.length}, 0 duplicates)`
+    );
   }
 }
 
-function validateI18n() {
-  const file = "i18n.js";
+async function validateI18n() {
+  const file = "src/i18n/translations.ts";
   const fullPath = path.join(ROOT_DIR, file);
   if (!fs.existsSync(fullPath)) {
     addError(file, `File not found at ${fullPath}`);
@@ -152,18 +158,27 @@ function validateI18n() {
     return;
   }
 
-  const sandbox = { window: {} };
+  let jsCode;
   try {
-    const wrappedSource = `${source}\n;globalThis.__EXTRACTED_TRANSLATIONS__ = (typeof TRANSLATIONS !== "undefined" ? TRANSLATIONS : window.TRANSLATIONS);`;
-    vm.runInNewContext(wrappedSource, sandbox, { filename: file });
+    const result = await transformWithOxc(source, file, { lang: "ts" });
+    jsCode = result.code;
   } catch (err) {
-    addError(file, `Invalid JavaScript syntax or runtime error: ${err.message}`);
+    addError(file, `Failed to transpile TypeScript: ${err.message}`);
     return;
   }
 
-  const translations = sandbox.__EXTRACTED_TRANSLATIONS__;
+  let mod;
+  try {
+    const dataUrl = `data:text/javascript;base64,${Buffer.from(jsCode, "utf8").toString("base64")}`;
+    mod = await import(dataUrl);
+  } catch (err) {
+    addError(file, `Runtime error evaluating translations: ${err.message}`);
+    return;
+  }
+
+  const translations = mod.TRANSLATIONS;
   if (!isPlainObject(translations)) {
-    addError(file, "TRANSLATIONS must be defined as a plain object.");
+    addError(file, "TRANSLATIONS must be exported as a plain object.");
     return;
   }
 
@@ -210,10 +225,14 @@ function validateI18n() {
     const trType = typeof trVal;
 
     if (enType !== "string" && enType !== "function") {
-      recordI18nError(`Key "${key}" in "en" has unsupported type "${enType}" (expected string or function).`);
+      recordI18nError(
+        `Key "${key}" in "en" has unsupported type "${enType}" (expected string or function).`
+      );
     }
     if (trType !== "string" && trType !== "function") {
-      recordI18nError(`Key "${key}" in "tr" has unsupported type "${trType}" (expected string or function).`);
+      recordI18nError(
+        `Key "${key}" in "tr" has unsupported type "${trType}" (expected string or function).`
+      );
     }
     if (enType !== trType) {
       recordI18nError(`Type mismatch for key "${key}": "en" is ${enType}, "tr" is ${trType}.`);
@@ -234,7 +253,7 @@ function validateI18n() {
 for (const deck of DECKS) {
   validateDeck(deck);
 }
-validateI18n();
+await validateI18n();
 
 if (errors.length > 0) {
   console.error(`\n❌ Validation failed with ${errors.length} error(s):\n`);

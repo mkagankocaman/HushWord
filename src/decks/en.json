@@ -1,4 +1,4 @@
-window.HUSHWORD_CARDS = [
+[
   {
     "id": 1,
     "word": "AIRPORT",
@@ -549,4 +549,4 @@ window.HUSHWORD_CARDS = [
       "DIG"
     ]
   }
-];
+]

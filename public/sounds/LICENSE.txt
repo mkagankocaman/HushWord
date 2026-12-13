@@ -1,0 +1,32 @@
+Audio Assets License Notice
+===========================
+
+All sound effect files in this directory (`*.webm` and `*.mp3`) are derived from:
+
+  Pack:    Interface Sounds (1.0)
+  Creator: Kenney (https://www.kenney.nl/assets/interface-sounds)
+  Mirror:  https://github.com/Calinou/kenney-interface-sounds
+  License: Creative Commons Zero v1.0 Universal (CC0 1.0)
+           https://creativecommons.org/publicdomain/zero/1.0/
+
+Under CC0 1.0 Universal, these audio assets are dedicated to the public domain
+and may be freely copied, modified, distributed, and used for personal,
+educational, or commercial projects without attribution required. Attribution
+to Kenney (www.kenney.nl) is provided here with appreciation.
+
+File Mapping & Processing
+-------------------------
+Each source WAV was converted to mono, trimmed of leading/trailing silence,
+gently filtered/faded to avoid clicks, peak-normalized, and encoded to both
+WebM (Opus, 48 kbps) and MP3 (LAME, 96 kbps) for cross-browser compatibility:
+
+- correct.{webm,mp3}  <- drop_004.wav
+- tabu.{webm,mp3}     <- bong_001.wav
+- pass.{webm,mp3}     <- close_001.wav
+- undo.{webm,mp3}     <- back_003.wav
+- flip.{webm,mp3}     <- tick_002.wav
+- tick.{webm,mp3}     <- select_007.wav
+- timeup.{webm,mp3}   <- question_002.wav
+- start.{webm,mp3}    <- confirmation_001.wav
+- ui.{webm,mp3}       <- click_001.wav
+- nopass.{webm,mp3}   <- switch_007.wav

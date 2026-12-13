@@ -60,6 +60,8 @@ pnpm-debug.log*
 # Deployments & Build Outputs
 .vercel
 dist/
+dev-dist/
+coverage/
 android/
 ios/
 .capacitor/

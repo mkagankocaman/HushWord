@@ -1,0 +1,554 @@
+/* ==========================================================================
+   HushWord v2 — Physical Tabletop Card Deck & Directional Edge Glow
+   ========================================================================== */
+
+.deck {
+  position: relative;
+  width: min(calc(100% - 22px), 340px);
+  height: min(calc(100% - 24px), 448px);
+  min-height: 210px;
+  margin: 0 auto 18px;
+  isolation: isolate;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+/* Flat backing layer keeps decorative stacked cards safely behind 3D flips */
+.deck-backs {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+}
+
+/* 3D perspective stage for active and exiting cards */
+.deck-stage {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  perspective: 1200px;
+  perspective-origin: 50% 48%;
+}
+
+/* ==========================================================================
+   Card Back Artwork (shared by decorative deck slots & flipping back face)
+   ========================================================================== */
+
+.card-back,
+.card-back-face {
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius-card, 22px);
+  background: linear-gradient(155deg, #3a2b21 0%, #2d2119 56%, #231913 100%);
+  border: 1.5px solid rgba(243, 234, 216, 0.22);
+  overflow: hidden;
+}
+
+.deck-slot-1 {
+  transform: translate3d(-9px, 11px, 0) rotate(-2.8deg) scale(0.975);
+  box-shadow:
+    0 1px 0 rgba(243, 234, 216, 0.14) inset,
+    0 14px 26px -8px rgba(8, 5, 3, 0.62),
+    0 4px 10px -2px rgba(8, 5, 3, 0.46);
+}
+
+.deck-slot-2 {
+  transform: translate3d(10px, 20px, 0) rotate(3.2deg) scale(0.955);
+  border-color: rgba(243, 234, 216, 0.17);
+  filter: brightness(0.9);
+  box-shadow:
+    0 1px 0 rgba(243, 234, 216, 0.1) inset,
+    0 18px 32px -10px rgba(8, 5, 3, 0.68),
+    0 5px 12px -2px rgba(8, 5, 3, 0.48);
+}
+
+.card-back-pattern {
+  position: absolute;
+  inset: 9px;
+  border-radius: calc(var(--radius-card, 22px) - 7px);
+  border: 1px solid rgba(243, 234, 216, 0.18);
+  display: grid;
+  place-items: center;
+  /* Crisp geometric woven card-back linework — pure CSS, CSP-safe */
+  background-image:
+    repeating-linear-gradient(
+      45deg,
+      rgba(243, 234, 216, 0.06) 0px,
+      rgba(243, 234, 216, 0.06) 1px,
+      transparent 1px,
+      transparent 11px
+    ),
+    repeating-linear-gradient(
+      -45deg,
+      rgba(243, 234, 216, 0.06) 0px,
+      rgba(243, 234, 216, 0.06) 1px,
+      transparent 1px,
+      transparent 11px
+    );
+}
+
+.card-back-frame {
+  width: calc(100% - 14px);
+  height: calc(100% - 14px);
+  border-radius: calc(var(--radius-card, 22px) - 12px);
+  border: 1px solid rgba(243, 234, 216, 0.1);
+  display: grid;
+  place-items: center;
+  position: relative;
+}
+
+.card-back-frame::before {
+  content: '';
+  position: absolute;
+  width: 82px;
+  height: 82px;
+  border-radius: 16px;
+  border: 1px solid rgba(243, 234, 216, 0.16);
+  background: rgba(23, 17, 13, 0.62);
+  transform: rotate(45deg);
+}
+
+.card-back-monogram {
+  position: relative;
+  z-index: 1;
+  font-family: var(--font-display, 'Fraunces Variable', Georgia, serif);
+  font-size: 1.5rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-indent: 0.12em;
+  color: rgba(243, 234, 216, 0.44);
+}
+
+/* ==========================================================================
+   Active Top Card (3D Two-Faced Physical Paper Card)
+   ========================================================================== */
+
+.card {
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius-card, 22px);
+  transform-style: preserve-3d;
+  touch-action: none;
+  cursor: grab;
+  z-index: 3;
+}
+
+.card.is-dragging {
+  cursor: grabbing;
+}
+
+.card.is-exiting {
+  z-index: 10;
+  pointer-events: none;
+}
+
+.card.is-receding {
+  z-index: 1;
+  pointer-events: none;
+}
+
+.card-face {
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius-card, 22px);
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.card-back-face {
+  transform: rotateY(180deg);
+  box-shadow:
+    0 18px 34px -10px rgba(8, 5, 3, 0.56),
+    0 6px 14px -4px rgba(8, 5, 3, 0.38);
+}
+
+.card-front {
+  transform: rotateY(0deg);
+  background: linear-gradient(
+    168deg,
+    #f7f0e2 0%,
+    var(--paper, #f3ead8) 54%,
+    var(--paper-shade, #e6dac2) 100%
+  );
+  color: var(--ink, #2a1f17);
+  padding: clamp(9px, 2.2vh, 13px);
+  display: flex;
+  flex-direction: column;
+  border: 1.5px solid rgba(42, 31, 23, 0.14);
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.65) inset,
+    0 20px 40px -12px rgba(8, 5, 3, 0.58),
+    0 8px 16px -6px rgba(8, 5, 3, 0.38),
+    0 1px 2px rgba(8, 5, 3, 0.22);
+  transition: border-color 140ms ease, box-shadow 140ms ease;
+}
+
+/* Subtle tinted card rim when dragging past threshold */
+.card[data-swipe='correct'][data-crossed='true'] .card-front {
+  border-color: var(--act-correct, #7fb069);
+  box-shadow:
+    0 0 0 1px rgba(127, 176, 105, 0.42) inset,
+    0 20px 40px -12px rgba(8, 5, 3, 0.58),
+    0 8px 18px -6px rgba(127, 176, 105, 0.28);
+}
+
+.card[data-swipe='forbidden'][data-crossed='true'] .card-front {
+  border-color: var(--act-forbidden, #d1495b);
+  box-shadow:
+    0 0 0 1px rgba(209, 73, 91, 0.42) inset,
+    0 20px 40px -12px rgba(8, 5, 3, 0.58),
+    0 8px 18px -6px rgba(209, 73, 91, 0.28);
+}
+
+.card[data-swipe='pass'][data-crossed='true'] .card-front {
+  border-color: var(--act-pass, #e0a43a);
+  box-shadow:
+    0 0 0 1px rgba(224, 164, 58, 0.42) inset,
+    0 20px 40px -12px rgba(8, 5, 3, 0.58),
+    0 8px 18px -6px rgba(224, 164, 58, 0.28);
+}
+
+.card[data-swipe='no-pass'] .card-front {
+  border-color: rgba(107, 90, 74, 0.42);
+}
+
+/* Editorial thin inset paper border */
+.card-inner-frame {
+  flex: 1;
+  min-height: 0;
+  border-radius: calc(var(--radius-card, 22px) - 8px);
+  border: 1px solid rgba(42, 31, 23, 0.12);
+  padding: clamp(10px, 2.2vh, 18px) clamp(14px, 4.5vw, 22px) clamp(14px, 2.6vh, 22px);
+  display: flex;
+  flex-direction: column;
+}
+
+/* Top row: minimal Undo trigger on left + directional stamp badge */
+.card-top-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 30px;
+  flex-shrink: 0;
+}
+
+.card-undo-btn {
+  appearance: none;
+  background: transparent;
+  border: 1px solid rgba(42, 31, 23, 0.14);
+  border-radius: 999px;
+  color: var(--ink-soft, #6b5a4a);
+  font-family: var(--font-body, 'Inter Variable', system-ui, sans-serif);
+  font-size: 0.72rem;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  line-height: 1;
+  padding: 5px 10px 5px 8px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease, opacity 140ms ease;
+}
+
+.card-undo-btn:hover:not(:disabled) {
+  background: rgba(42, 31, 23, 0.06);
+  border-color: rgba(42, 31, 23, 0.26);
+  color: var(--ink, #2a1f17);
+}
+
+.card-undo-btn:active:not(:disabled) {
+  background: rgba(42, 31, 23, 0.11);
+  transform: scale(0.96);
+}
+
+.card-undo-btn:focus-visible {
+  outline: 2px solid var(--ink, #2a1f17);
+  outline-offset: 2px;
+}
+
+.card-undo-btn:disabled,
+.card-undo-btn.is-disabled {
+  opacity: 0.34;
+  cursor: not-allowed;
+}
+
+/* Smoothly fade Undo out of the way when dragging right so the top-left CORRECT stamp stays crisp */
+.card[data-swipe='correct'] .card-undo-btn {
+  opacity: clamp(0, calc(1 - var(--swipe-intensity, 0) * 1.9), 1);
+  pointer-events: none;
+}
+
+.card-undo-icon {
+  flex-shrink: 0;
+}
+
+/* Ink stamp badge revealed on swipe threshold (top-right by default, top-left on right-drag) */
+.card-stamp {
+  position: absolute;
+  top: 2px;
+  right: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4px 10px;
+  border-radius: 6px;
+  border: 1.5px solid currentColor;
+  font-family: var(--font-body, 'Inter Variable', system-ui, sans-serif);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  line-height: 1.15;
+  opacity: 0;
+  transform: rotate(-3deg) scale(0.86);
+  pointer-events: none;
+  white-space: nowrap;
+}
+
+.card[data-swipe='correct'] .card-stamp {
+  left: 0;
+  right: auto;
+  color: #3d6d2b;
+  background: rgba(127, 176, 105, 0.16);
+}
+
+.card[data-swipe='forbidden'] .card-stamp {
+  color: #a62b3d;
+  background: rgba(209, 73, 91, 0.13);
+}
+
+.card[data-swipe='pass'] .card-stamp {
+  color: #9e6b14;
+  background: rgba(224, 164, 58, 0.15);
+}
+
+.card[data-swipe='no-pass'] .card-stamp {
+  color: var(--ink-soft, #6b5a4a);
+  background: rgba(107, 90, 74, 0.12);
+  border-style: dashed;
+}
+
+/* Target Word Region */
+.card-word-region {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: clamp(8px, 2.2vh, 18px) 4px clamp(6px, 1.8vh, 14px);
+  flex-shrink: 0;
+}
+
+.card-word {
+  margin: 0;
+  font-family: var(--font-display, 'Fraunces Variable', Georgia, serif);
+  font-size: clamp(1.55rem, 6.2vw, 2.15rem);
+  font-weight: 700;
+  line-height: 1.12;
+  letter-spacing: 0.025em;
+  text-transform: uppercase;
+  color: var(--ink, #2a1f17);
+  text-wrap: balance;
+  overflow-wrap: break-word;
+  word-break: break-word;
+  font-variation-settings: 'SOFT' 35, 'WONK' 0;
+}
+
+.card-word--long {
+  font-size: clamp(1.32rem, 5.2vw, 1.78rem);
+}
+
+.card-word--xlong {
+  font-size: clamp(1.15rem, 4.4vw, 1.5rem);
+}
+
+/* Thin Editorial Divider Rule */
+.card-divider {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: clamp(4px, 1.2vh, 10px) 10% clamp(8px, 1.8vh, 14px);
+  height: 9px;
+  flex-shrink: 0;
+}
+
+.card-divider::before,
+.card-divider::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: rgba(42, 31, 23, 0.18);
+}
+
+.card-divider-mark {
+  width: 5px;
+  height: 5px;
+  margin: 0 10px;
+  border: 1px solid rgba(42, 31, 23, 0.34);
+  transform: rotate(45deg);
+  flex-shrink: 0;
+}
+
+/* Forbidden Words — Clean Minimal Editorial List (no boxed pills) */
+.card-forbidden-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-evenly;
+  align-items: center;
+  text-align: center;
+}
+
+.card-forbidden-item {
+  width: 100%;
+  font-family: var(--font-body, 'Inter Variable', system-ui, sans-serif);
+  font-size: clamp(0.95rem, 3.8vw, 1.12rem);
+  font-weight: 500;
+  line-height: 1.25;
+  letter-spacing: 0.015em;
+  color: var(--ink, #2a1f17);
+  padding: clamp(3px, 0.8vh, 6px) 6px;
+  position: relative;
+}
+
+.card-forbidden-item + .card-forbidden-item::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 26%;
+  right: 26%;
+  height: 1px;
+  background: rgba(42, 31, 23, 0.075);
+}
+
+/* ==========================================================================
+   Viewport-Fixed Directional Edge Glows (GPU-composited opacity & scale)
+   ========================================================================== */
+
+.edge-glow-root {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 45;
+  overflow: hidden;
+}
+
+.edge-glow {
+  position: fixed;
+  pointer-events: none;
+  opacity: 0;
+  transition:
+    opacity 240ms var(--ease-out, cubic-bezier(0.2, 0.8, 0.2, 1)),
+    transform 240ms var(--ease-out, cubic-bezier(0.2, 0.8, 0.2, 1));
+}
+
+.edge-glow.is-live {
+  transition: none;
+  will-change: opacity, transform;
+}
+
+/* Right edge: Correct (softened organic green) */
+.edge-glow--right {
+  top: 0;
+  bottom: 0;
+  right: 0;
+  width: min(44vw, 220px);
+  transform-origin: right center;
+  transform: scaleX(0.92);
+  background: radial-gradient(
+    ellipse 100% 62% at 100% 50%,
+    rgba(127, 176, 105, 0.52) 0%,
+    rgba(127, 176, 105, 0.2) 48%,
+    rgba(127, 176, 105, 0) 100%
+  );
+}
+
+/* Left edge: Forbidden (softened organic crimson) */
+.edge-glow--left {
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: min(44vw, 220px);
+  transform-origin: left center;
+  transform: scaleX(0.92);
+  background: radial-gradient(
+    ellipse 100% 62% at 0% 50%,
+    rgba(209, 73, 91, 0.52) 0%,
+    rgba(209, 73, 91, 0.2) 48%,
+    rgba(209, 73, 91, 0) 100%
+  );
+}
+
+/* Top edge: Pass (softened organic amber) */
+.edge-glow--top {
+  top: 0;
+  left: 0;
+  right: 0;
+  height: min(30vh, 190px);
+  transform-origin: top center;
+  transform: scaleY(0.92);
+  background: radial-gradient(
+    ellipse 70% 100% at 50% 0%,
+    rgba(224, 164, 58, 0.48) 0%,
+    rgba(224, 164, 58, 0.18) 48%,
+    rgba(224, 164, 58, 0) 100%
+  );
+}
+
+/* Bottom edge: Pass (softened organic amber) */
+.edge-glow--bottom {
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: min(30vh, 190px);
+  transform-origin: bottom center;
+  transform: scaleY(0.92);
+  background: radial-gradient(
+    ellipse 70% 100% at 50% 100%,
+    rgba(224, 164, 58, 0.48) 0%,
+    rgba(224, 164, 58, 0.18) 48%,
+    rgba(224, 164, 58, 0) 100%
+  );
+}
+
+/* Compact viewport height tuning (e.g. small phones) */
+@media (max-height: 660px) {
+  .deck {
+    min-height: 210px;
+  }
+
+  .card-inner-frame {
+    padding: 9px 14px 12px;
+  }
+
+  .card-word-region {
+    padding: 6px 4px 5px;
+  }
+
+  .card-word {
+    font-size: clamp(1.35rem, 5.4vw, 1.75rem);
+  }
+
+  .card-forbidden-item {
+    font-size: clamp(0.88rem, 3.4vw, 1rem);
+    padding: 2px 4px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .edge-glow {
+    transition: opacity 120ms linear;
+  }
+
+  .card-front {
+    transition: none;
+  }
+}

@@ -1,4 +1,4 @@
-window.HUSHWORD_CARDS = [
+[
   {
     "id": 1,
     "word": "ALIŞVERİŞ LİSTESİ",
@@ -5312,4 +5312,4 @@ window.HUSHWORD_CARDS = [
       "FARKLI"
     ]
   }
-];
+]
