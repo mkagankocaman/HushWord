@@ -1,4 +1,11 @@
-import { animate } from 'motion';
+import {
+  type CompositorAnimHandle,
+  buildSpringKeyframes,
+  combineHandles,
+  estimateSpringDurationMs,
+  formatTransform,
+  runWaapi,
+} from './compositorAnim';
 import type { EdgeGlow } from './EdgeGlow';
 import {
   REDUCED_MOTION_EXIT_MS,
@@ -14,7 +21,7 @@ import {
   rubberBand,
 } from './swipeMath';
 
-export type RunningAnimation = ReturnType<typeof animate>;
+export type RunningAnimation = CompositorAnimHandle;
 
 export interface SwipeVisualState {
   dir: CommitDir | 'no-pass' | null;
@@ -38,9 +45,9 @@ export interface SwipeControllerOptions {
   ) => void;
 }
 
-/** Runs `cb` when a motion animation finishes or is stopped, swallowing WAAPI AbortErrors. */
+/** Runs `cb` when a compositor animation finishes or is stopped, swallowing WAAPI AbortErrors. */
 export function onAnimSettled(anim: RunningAnimation, cb: () => void): void {
-  void Promise.resolve(anim.finished).then(cb, cb);
+  void anim.finished.then(cb, cb);
 }
 
 interface PointerSample {
@@ -51,6 +58,7 @@ interface PointerSample {
 
 const VELOCITY_WINDOW_MS = 80;
 const STALE_POINTER_MS = 100;
+const SPRING_BACK_CONFIG = { stiffness: 340, damping: 28 } as const;
 
 /** Checks whether the user prefers reduced motion. */
 export function prefersReducedMotion(): boolean {
@@ -63,8 +71,9 @@ export function prefersReducedMotion(): boolean {
 
 /**
  * Animates a card flying completely off-screen along its exit vector inside the unclipped
- * body-level fly-layer, holding full opacity for 75% of flight and fading cleanly over the last 25%.
- * Falls back to a brief fade-slide (<=160ms) when reduced motion is preferred.
+ * body-level fly-layer using pure browser-native WAAPI on the GPU compositor thread.
+ * Holds full opacity for 72% of flight and fades cleanly over the last 28%.
+ * Falls back to a brief fade-slide (<=150ms) when reduced motion is preferred.
  */
 export function animateCardFlyOff(
   cardEl: HTMLElement,
@@ -83,14 +92,16 @@ export function animateCardFlyOff(
     const tx = dir === 'correct' ? 40 : dir === 'forbidden' ? -40 : 0;
     const signY = from.y !== 0 ? Math.sign(from.y) : vel.vy !== 0 ? Math.sign(vel.vy) : -1;
     const ty = dir === 'pass' ? signY * 32 : 0;
-    anim = animate(
+    anim = runWaapi(
       cardEl,
-      {
-        x: [from.x, from.x + tx],
-        y: [from.y, from.y + ty],
-        opacity: [1, 0],
-      },
-      { duration: REDUCED_MOTION_EXIT_MS / 1000, ease: 'easeOut' },
+      [
+        { transform: formatTransform({ ...from, scale: 1 }), opacity: 1 },
+        {
+          transform: formatTransform({ x: from.x + tx, y: from.y + ty, rot: from.rot, scale: 1 }),
+          opacity: 0,
+        },
+      ],
+      { duration: REDUCED_MOTION_EXIT_MS, easing: 'ease-out', fill: 'forwards' },
     );
   } else {
     const exit = computeExitVector(
@@ -100,21 +111,37 @@ export function animateCardFlyOff(
       { width: window.innerWidth || 420, height: window.innerHeight || 760 },
       cardSize,
     );
+    const durationMs = Math.round(exit.duration * 1000);
 
-    anim = animate(
+    // Separate transform & opacity WAAPI tracks keep organic deceleration across 100% of flight
+    // while holding opacity at 1 until 72% and fading linearly to 0 over the final 28%.
+    const moveAnim = runWaapi(
       cardEl,
-      {
-        x: [from.x, exit.targetX],
-        y: [from.y, exit.targetY],
-        rotate: [from.rot, exit.targetRot],
-        opacity: [1, 1, 0],
-      },
-      {
-        duration: exit.duration,
-        ease: [0.16, 1, 0.3, 1],
-        opacity: { duration: exit.duration, times: [0, 0.72, 1], ease: 'linear' },
-      },
+      [
+        { transform: formatTransform({ x: from.x, y: from.y, rot: from.rot, scale: 1 }) },
+        {
+          transform: formatTransform({
+            x: exit.targetX,
+            y: exit.targetY,
+            rot: exit.targetRot,
+            scale: 1,
+          }),
+        },
+      ],
+      { duration: durationMs, easing: 'cubic-bezier(0.16, 1, 0.3, 1)', fill: 'forwards' },
     );
+
+    const fadeAnim = runWaapi(
+      cardEl,
+      [
+        { opacity: 1, offset: 0 },
+        { opacity: 1, offset: 0.72 },
+        { opacity: 0, offset: 1 },
+      ],
+      { duration: durationMs, easing: 'linear', fill: 'forwards' },
+    );
+
+    anim = combineHandles([moveAnim, fadeAnim]);
   }
 
   onAnimSettled(anim, () => {
@@ -127,7 +154,8 @@ export function animateCardFlyOff(
 
 /**
  * Pointer-driven 2D card drag & swipe physics controller.
- * Uses Pointer Events + setPointerCapture and rAF-batched transform writes.
+ * Uses Pointer Events + setPointerCapture and rAF-batched transform writes,
+ * handing release animations directly to GPU-composited WAAPI.
  */
 export class SwipeController {
   private readonly options: SwipeControllerOptions;
@@ -458,18 +486,28 @@ export class SwipeController {
     this.baseY = 0;
 
     el.classList.remove('is-dragging');
+    // Reset inline transform so `fill: 'none'` lands cleanly at CSS rest with zero lingering effect.
+    el.style.transform = '';
 
-    const anim = prefersReducedMotion()
-      ? animate(
-          el,
-          { x: [fromX, 0], y: [fromY, 0], rotate: [fromRot, 0] },
-          { duration: 0.14, ease: 'easeOut' },
-        )
-      : animate(
-          el,
-          { x: [fromX, 0], y: [fromY, 0], rotate: [fromRot, 0] },
-          { type: 'spring', stiffness: 340, damping: 28 },
-        );
+    let anim: RunningAnimation;
+    if (prefersReducedMotion()) {
+      anim = runWaapi(
+        el,
+        [
+          { transform: formatTransform({ x: fromX, y: fromY, rot: fromRot, scale: 1 }) },
+          { transform: formatTransform({ x: 0, y: 0, rot: 0, scale: 1 }) },
+        ],
+        { duration: 140, easing: 'ease-out', fill: 'none' },
+      );
+    } else {
+      const durationMs = estimateSpringDurationMs(SPRING_BACK_CONFIG);
+      const keyframes = buildSpringKeyframes(
+        { x: fromX, y: fromY, rot: fromRot, scale: 1 },
+        { x: 0, y: 0, rot: 0, scale: 1 },
+        { ...SPRING_BACK_CONFIG, durationMs },
+      );
+      anim = runWaapi(el, keyframes, { duration: durationMs, easing: 'linear', fill: 'none' });
+    }
 
     this.springAnim = anim;
     onAnimSettled(anim, () => {

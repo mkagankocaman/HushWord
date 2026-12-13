@@ -9,6 +9,7 @@ import {
   calculateTurnBreakdown,
   calculateTurnNet,
   commitDraftHistoryTypes,
+  computeMatchTurnSummary,
   determineWinner,
   hasDraftChanges,
   rankTeams,
@@ -268,5 +269,55 @@ describe('scoring', () => {
     expect(gameState.turnHistory.map((i) => i.type)).toEqual(['tabu', 'correct', 'pass']);
     expect(recalculateActiveTeamScore()).toBe(-1);
     expect(gameState.teams[0].score).toBe(2);
+  });
+
+  it('computes match turn summary and per-player describing ranges accurately', () => {
+    // 0 players configured
+    expect(computeMatchTurnSummary(2, [0, 0], 3)).toEqual({
+      totalTurns: 6,
+      minPerPlayer: 0,
+      maxPerPlayer: 0,
+      hasPlayers: false,
+    });
+
+    // Equal players dividing rounds evenly (2 teams x 3 players x 3 rounds -> 6 turns, 1 each)
+    expect(computeMatchTurnSummary(2, [3, 3], 3)).toEqual({
+      totalTurns: 6,
+      minPerPlayer: 1,
+      maxPerPlayer: 1,
+      hasPlayers: true,
+    });
+
+    // Uneven rounds per player (2 teams x 2 players x 3 rounds -> 6 turns, 1..2 each)
+    expect(computeMatchTurnSummary(2, [2, 2], 3)).toEqual({
+      totalTurns: 6,
+      minPerPlayer: 1,
+      maxPerPlayer: 2,
+      hasPlayers: true,
+    });
+
+    // More players than rounds (4 players, 3 rounds -> 0..1 each), ignoring inactive team slots
+    expect(computeMatchTurnSummary(2, [4, 0, 10, 10], 3)).toEqual({
+      totalTurns: 6,
+      minPerPlayer: 0,
+      maxPerPlayer: 1,
+      hasPlayers: true,
+    });
+
+    // Mixed team roster sizes across 3 teams (3 teams x [2, 3, 4] players x 4 rounds -> 12 turns, 1..2 each)
+    expect(computeMatchTurnSummary(3, [2, 3, 4], 4)).toEqual({
+      totalTurns: 12,
+      minPerPlayer: 1,
+      maxPerPlayer: 2,
+      hasPlayers: true,
+    });
+
+    // Infinite rounds
+    expect(computeMatchTurnSummary(2, [3, 3], Infinity)).toEqual({
+      totalTurns: Infinity,
+      minPerPlayer: Infinity,
+      maxPerPlayer: Infinity,
+      hasPlayers: true,
+    });
   });
 });

@@ -17,6 +17,8 @@ export interface TranslationDict {
   secondsShortUnit: string;
   totalRoundsLabel: string;
   roundsUnit: string;
+  roundsPerPlayerExact: (totalTurns: number, perPlayer: number) => string;
+  roundsPerPlayerRange: (totalTurns: number, minPer: number, maxPer: number) => string;
   forbiddenPenaltyLabel: string;
   penaltyUnit: string;
   passLimitLabel: string;
@@ -137,6 +139,10 @@ export const TRANSLATIONS: Record<Language, TranslationDict> = {
     secondsShortUnit: 'sn',
     totalRoundsLabel: 'Toplam Tur Sayısı',
     roundsUnit: 'Tur',
+    roundsPerPlayerExact: (totalTurns: number, perPlayer: number) =>
+      `Toplam ${totalTurns} el · kişi başı ${perPlayer} anlatım`,
+    roundsPerPlayerRange: (totalTurns: number, minPer: number, maxPer: number) =>
+      `Toplam ${totalTurns} el · kişi başı ${minPer}–${maxPer} anlatım`,
     forbiddenPenaltyLabel: 'Yasak Kelime Cezası',
     penaltyUnit: 'Puan',
     passLimitLabel: 'Her Turdaki Pas Hakkı',
@@ -255,6 +261,10 @@ export const TRANSLATIONS: Record<Language, TranslationDict> = {
     secondsShortUnit: 's',
     totalRoundsLabel: 'Total Rounds',
     roundsUnit: 'Rounds',
+    roundsPerPlayerExact: (totalTurns: number, perPlayer: number) =>
+      `${totalTurns} turns total · ${perPlayer} per player`,
+    roundsPerPlayerRange: (totalTurns: number, minPer: number, maxPer: number) =>
+      `${totalTurns} turns total · ${minPer}–${maxPer} per player`,
     forbiddenPenaltyLabel: 'Forbidden Word Penalty',
     penaltyUnit: 'Points',
     passLimitLabel: 'Pass Limit Per Turn',

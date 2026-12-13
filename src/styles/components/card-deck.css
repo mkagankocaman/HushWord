@@ -51,22 +51,20 @@
   overflow: hidden;
 }
 
+.card-back {
+  contain: layout style;
+}
+
 .deck-slot-1 {
   transform: translate3d(-9px, 11px, 0) rotate(-2.8deg) scale(0.975);
-  box-shadow:
-    0 1px 0 rgba(243, 234, 216, 0.14) inset,
-    0 14px 26px -8px rgba(8, 5, 3, 0.62),
-    0 4px 10px -2px rgba(8, 5, 3, 0.46);
+  box-shadow: 0 10px 20px -8px rgba(8, 5, 3, 0.46);
 }
 
 .deck-slot-2 {
   transform: translate3d(10px, 20px, 0) rotate(3.2deg) scale(0.955);
+  background: linear-gradient(155deg, #31241b 0%, #261b14 56%, #1d1510 100%);
   border-color: rgba(243, 234, 216, 0.17);
-  filter: brightness(0.9);
-  box-shadow:
-    0 1px 0 rgba(243, 234, 216, 0.1) inset,
-    0 18px 32px -10px rgba(8, 5, 3, 0.68),
-    0 5px 12px -2px rgba(8, 5, 3, 0.48);
+  box-shadow: 0 10px 20px -8px rgba(8, 5, 3, 0.46);
 }
 
 .card-back-pattern {
@@ -137,6 +135,7 @@
   touch-action: none;
   cursor: grab;
   z-index: 3;
+  contain: layout style;
 }
 
 .card.is-dragging {
@@ -163,9 +162,7 @@
 .card-back-face {
   z-index: 2;
   pointer-events: none;
-  box-shadow:
-    0 18px 34px -10px rgba(8, 5, 3, 0.56),
-    0 6px 14px -4px rgba(8, 5, 3, 0.38);
+  box-shadow: 0 12px 24px -8px rgba(8, 5, 3, 0.52);
 }
 
 .card-front {
@@ -181,37 +178,20 @@
   display: flex;
   flex-direction: column;
   border: 1.5px solid var(--paper-edge, rgba(42, 31, 23, 0.22));
-  box-shadow:
-    0 1px 0 rgba(255, 244, 220, 0.18) inset,
-    0 20px 40px -12px rgba(8, 5, 3, 0.58),
-    0 8px 16px -6px rgba(8, 5, 3, 0.38),
-    0 1px 2px rgba(8, 5, 3, 0.22);
-  transition: border-color 140ms ease, box-shadow 140ms ease;
+  box-shadow: 0 12px 24px -8px rgba(8, 5, 3, 0.52);
 }
 
-/* Subtle tinted card rim when dragging past threshold */
+/* Crisp directional border highlight when dragging past threshold (no shadow repaint) */
 .card[data-swipe='correct'][data-crossed='true'] .card-front {
   border-color: var(--act-correct, #7fb069);
-  box-shadow:
-    0 0 0 1px rgba(127, 176, 105, 0.42) inset,
-    0 20px 40px -12px rgba(8, 5, 3, 0.58),
-    0 8px 18px -6px rgba(127, 176, 105, 0.28);
 }
 
 .card[data-swipe='forbidden'][data-crossed='true'] .card-front {
   border-color: var(--act-forbidden, #d1495b);
-  box-shadow:
-    0 0 0 1px rgba(209, 73, 91, 0.42) inset,
-    0 20px 40px -12px rgba(8, 5, 3, 0.58),
-    0 8px 18px -6px rgba(209, 73, 91, 0.28);
 }
 
 .card[data-swipe='pass'][data-crossed='true'] .card-front {
   border-color: var(--act-pass, #e0a43a);
-  box-shadow:
-    0 0 0 1px rgba(224, 164, 58, 0.42) inset,
-    0 20px 40px -12px rgba(8, 5, 3, 0.58),
-    0 8px 18px -6px rgba(224, 164, 58, 0.28);
 }
 
 .card[data-swipe='no-pass'] .card-front {
@@ -282,10 +262,10 @@
   cursor: not-allowed;
 }
 
-/* Smoothly fade Undo out of the way when dragging right so the top-left CORRECT stamp stays crisp */
+/* Disable pointer events on Undo during right-drag; opacity is written directly on the element */
 .card[data-swipe='correct'] .card-undo-btn {
-  opacity: clamp(0, calc(1 - var(--swipe-intensity, 0) * 1.9), 1);
   pointer-events: none;
+  transition: none;
 }
 
 .card-undo-icon {
@@ -450,6 +430,7 @@
   position: fixed;
   pointer-events: none;
   opacity: 0;
+  contain: layout style;
   transition:
     opacity 240ms var(--ease-out, cubic-bezier(0.2, 0.8, 0.2, 1)),
     transform 240ms var(--ease-out, cubic-bezier(0.2, 0.8, 0.2, 1));

@@ -75,7 +75,18 @@ This document outlines the completed milestones and planned future stages for **
 
 ---
 
-## Stage 7: Categories & Custom Deck Selection [Planned]
+## Stage 7: HushWord v2.4 — Mobile 60fps GPU-Compositor Card Engine, Setup Turn/Player Hint & Repo Hygiene [Completed]
+
+- **Goal:** Eliminate card-drag and fly-out frame drops on mid-range mobile Chromium & Firefox (Gecko) browsers, surface live per-player turn counts on setup, and keep local AI memory-bank notes out of git history.
+- **Completed Features:**
+  - **100% Native WAAPI GPU-Composited Card Animations (`compositorAnim.ts`, `SwipeController.ts`, `CardStack.ts`):** Moved all card hot-path transitions (fly-off, spring-back, deck advance, deck shift, cross-fade, undo, no-pass nudge) off the JS main thread to native WAAPI (`transform` & `opacity` only) using analytical damped-harmonic spring keyframes (`buildSpringKeyframes`), preserving exact calibrated feel and `prefers-reduced-motion`.
+  - **Zero Frame-0 Reflows & Zero 60Hz Style Recalcs:** Removed the full-viewport `body::before` SVG `feTurbulence` grain overlay, removed `.deck-slot-2` `filter: brightness(0.9)` and multi-layer shadow repaints, added `contain: layout style`, cached `stageRect` via `ResizeObserver`, deferred `'advance'` `fitCardWord` by `50ms` while safely masked behind `.card-back-face`, replaced `--swipe-intensity` CSS custom property writes with direct cached `undoBtn.style.opacity`, guarded drag DOM writes, optimized `EdgeGlow` to touch only the active edge, and debounced `savePlayedCardIds` (`250ms` + `flushPlayedCardsSave` on `pagehide`/`visibilitychange`/`onTurnEnd`).
+  - **Live Setup Turn/Player Hint (`scoring.ts`, `setup.ts`, `translations.ts`):** Added `computeMatchTurnSummary` and a subtle live hint beneath the Total Rounds slider showing total match turns and exact or min–max describing turns per player whenever players are configured.
+  - **Repository Hygiene:** Added `memory-bank/` to `.gitignore` and scrubbed it from local commit history (`a9f2d89..HEAD`) while preserving local files on disk.
+
+---
+
+## Stage 8: Categories & Custom Deck Selection [Planned]
 
 - **Goal:** Let groups tailor game nights to their favorite topics and create their own house decks.
 - **Planned Features:**
@@ -85,7 +96,7 @@ This document outlines the completed milestones and planned future stages for **
 
 ---
 
-## Stage 8: Sudden Death & Extended Match Analytics [Planned]
+## Stage 9: Sudden Death & Extended Match Analytics [Planned]
 
 - **Goal:** Expand replayability for competitive game nights.
 - **Planned Features:**

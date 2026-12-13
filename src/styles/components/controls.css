@@ -572,6 +572,15 @@ label {
   padding: 5px 0;
 }
 
+.rounds-player-hint {
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.35;
+  margin-top: 2px;
+}
+
 input[type="range"] {
   width: 100%;
   height: 6px;

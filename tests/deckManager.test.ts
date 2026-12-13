@@ -1,7 +1,8 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Card } from '../src/types';
 import {
   drawNextCard,
+  flushPlayedCardsSave,
   getRemainingCount,
   initDeckPool,
   loadAndInitDeck,
@@ -44,6 +45,7 @@ const SAMPLE_CARDS: Card[] = [
 
 describe('deckManager', () => {
   beforeEach(() => {
+    vi.useFakeTimers();
     Object.defineProperty(globalThis, 'localStorage', {
       value: createMemoryStorage(),
       configurable: true,
@@ -54,6 +56,11 @@ describe('deckManager', () => {
     gameState.availableCards = [];
     gameState.playedCardIds = new Set<number>();
     gameState.currentCard = null;
+  });
+
+  afterEach(() => {
+    flushPlayedCardsSave();
+    vi.useRealTimers();
   });
 
   it('loads Turkish and English JSON decks dynamically with expected counts', async () => {
@@ -81,17 +88,28 @@ describe('deckManager', () => {
     expect(getRemainingCount()).toBe(0);
   });
 
-  it('persists played card IDs per language and excludes them on re-init', () => {
+  it('debounces played card persistence and flushes cleanly on demand or timeout', () => {
     gameState.currentLanguage = 'tr';
     gameState.rawCards = [...SAMPLE_CARDS];
     initDeckPool(true);
 
     markCardAsPlayed(SAMPLE_CARDS[0]);
+    // Debounced: not synchronously written on Frame 0
+    expect(localStorage.getItem(`${STORAGE_KEYS.PLAYED_CARDS_PREFIX}tr`)).toBeNull();
+
+    // Flushing persists immediately
+    flushPlayedCardsSave();
     expect(localStorage.getItem(`${STORAGE_KEYS.PLAYED_CARDS_PREFIX}tr`)).toBe('[1]');
 
+    // Marking another card writes after 250ms debounce
+    markCardAsPlayed(SAMPLE_CARDS[1]);
+    expect(localStorage.getItem(`${STORAGE_KEYS.PLAYED_CARDS_PREFIX}tr`)).toBe('[1]');
+    vi.advanceTimersByTime(250);
+    expect(localStorage.getItem(`${STORAGE_KEYS.PLAYED_CARDS_PREFIX}tr`)).toBe('[1,2]');
+
     initDeckPool(false);
-    expect(getRemainingCount()).toBe(2);
-    expect(gameState.availableCards.map((c) => c.id)).not.toContain(1);
+    expect(getRemainingCount()).toBe(1);
+    expect(gameState.availableCards.map((c) => c.id)).toEqual([3]);
 
     // Language isolation: EN deck is unaffected by TR played history
     gameState.currentLanguage = 'en';

@@ -2,7 +2,12 @@ import './styles/main.css';
 
 import type { Language, ScreenName } from './types';
 import { soundManager } from './audio/SoundManager';
-import { getRemainingCount, loadAndInitDeck, subscribeDeckCount } from './deck/deckManager';
+import {
+  flushPlayedCardsSave,
+  getRemainingCount,
+  loadAndInitDeck,
+  subscribeDeckCount,
+} from './deck/deckManager';
 import {
   pauseManually,
   resetActiveTurnState,
@@ -167,7 +172,16 @@ async function bootstrap(): Promise<void> {
   // 3. Preferences store
   preferences.init();
 
-  // 4. Visibility wake-lock auto-pause & hardware back-button navigation
+  // 4. Visibility wake-lock auto-pause, debounced deck-save flush & hardware back navigation
+  window.addEventListener('pagehide', () => {
+    flushPlayedCardsSave();
+  });
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') {
+      flushPlayedCardsSave();
+    }
+  });
+
   initVisibilityWakeLock({
     isActivePlay: () => gameState.currentScreen === 'play' && !gameState.isPaused,
     onBackgroundDuringPlay: () => {
@@ -225,6 +239,7 @@ async function bootstrap(): Promise<void> {
       }
     },
     onTurnEnd: () => {
+      flushPlayedCardsSave();
       hidePauseOverlay(true);
       resetPlayScreen();
       renderSummaryScreen();

@@ -8,6 +8,7 @@ import {
 } from '../../types';
 import { soundManager } from '../../audio/SoundManager';
 import { initDeckPool } from '../../deck/deckManager';
+import { computeMatchTurnSummary } from '../../game/scoring';
 import { isDefaultTeamName, t } from '../../i18n';
 import { haptics } from '../../platform/haptics';
 import { createTeam, gameState } from '../../state/gameState';
@@ -81,6 +82,33 @@ function updateSettingsSummary(): void {
   summaryEl.textContent = t('settingsSummary', timeStr, roundsStr, passStr, penaltyStr);
 }
 
+function updateRoundsPlayerHint(): void {
+  const hintEl = document.getElementById('rounds-player-hint');
+  if (!hintEl) return;
+
+  ensureTeamConfigSlots();
+  const inputRounds = document.getElementById('input-rounds') as HTMLInputElement | null;
+  const roundsRaw = parseInt(inputRounds?.value ?? '3', 10);
+  const totalRounds = roundsRaw >= 21 ? Infinity : roundsRaw;
+
+  const activePlayerCounts = teamConfigs
+    .slice(0, teamCount)
+    .map((cfg) => getFilledPlayerCount(cfg.players));
+
+  const summary = computeMatchTurnSummary(teamCount, activePlayerCounts, totalRounds);
+  if (!summary.hasPlayers || !Number.isFinite(summary.totalTurns)) {
+    hintEl.textContent = '';
+    hintEl.classList.add('hidden');
+    return;
+  }
+
+  hintEl.textContent =
+    summary.minPerPlayer === summary.maxPerPlayer
+      ? t('roundsPerPlayerExact', summary.totalTurns, summary.minPerPlayer)
+      : t('roundsPerPlayerRange', summary.totalTurns, summary.minPerPlayer, summary.maxPerPlayer);
+  hintEl.classList.remove('hidden');
+}
+
 function updateSetupScrollFade(): void {
   const wrap = document.getElementById('setup-scroll-wrap');
   const panel = document.getElementById('setup-form-panel');
@@ -121,6 +149,7 @@ function setGameSettingsExpanded(expanded: boolean): void {
     body.setAttribute('aria-hidden', String(!expanded));
     body.toggleAttribute('inert', !expanded);
   }
+  updateRoundsPlayerHint();
   window.requestAnimationFrame(updateSetupScrollFade);
 }
 
@@ -246,6 +275,7 @@ function renderTeamCards(focusTarget?: { teamIdx: number; playerIdx: number }): 
     const syncTeamCardState = (): void => {
       badge.textContent = formatPlayersBadge(getFilledPlayerCount(cfg.players));
       addBtn.disabled = cfg.players.length >= PLAYERS_PER_TEAM_MAX;
+      updateRoundsPlayerHint();
     };
 
     const appendPlayerRow = (pIdx: number, animateIn = false): HTMLInputElement => {
@@ -370,6 +400,7 @@ function renderTeamCards(focusTarget?: { teamIdx: number; playerIdx: number }): 
     listEl.appendChild(card);
   }
 
+  updateRoundsPlayerHint();
   window.requestAnimationFrame(updateSetupScrollFade);
 }
 
@@ -396,6 +427,7 @@ export function loadSetupFormFromStorage(lang: Language): void {
   syncTeamCountButtons();
   renderTeamCards();
   updateSettingsSummary();
+  updateRoundsPlayerHint();
 }
 
 export function updateDeckCountUI(remaining: number): void {
@@ -496,6 +528,7 @@ export function applySetupLanguage(): void {
   syncTeamCountButtons();
   renderTeamCards();
   updateSettingsSummary();
+  updateRoundsPlayerHint();
 }
 
 export function initSetupScreen(callbacks: SetupScreenCallbacks): void {
@@ -600,6 +633,7 @@ export function initSetupScreen(callbacks: SetupScreenCallbacks): void {
       }
       updateSliderTrackFill(inputRounds);
       updateSettingsSummary();
+      updateRoundsPlayerHint();
       if (inputRounds.value !== lastVal) {
         lastVal = inputRounds.value;
         void haptics.trigger('tick');

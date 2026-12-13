@@ -22,6 +22,62 @@ export interface BestDescriberResult {
   netScore: number;
 }
 
+export interface MatchTurnSummary {
+  totalTurns: number;
+  minPerPlayer: number;
+  maxPerPlayer: number;
+  hasPlayers: boolean;
+}
+
+/**
+ * Pure calculation of total turns in a match and the per-player describing
+ * count (or min–max range) across the active teams that have players configured.
+ */
+export function computeMatchTurnSummary(
+  teamCount: number,
+  playerCounts: readonly number[],
+  totalRounds: number,
+): MatchTurnSummary {
+  const safeTeamCount = Math.max(0, Math.floor(teamCount));
+  const safeRounds = totalRounds === Infinity ? Infinity : Math.max(0, Math.floor(totalRounds));
+  const totalTurns = safeRounds === Infinity ? Infinity : safeTeamCount * safeRounds;
+
+  const activeCounts: number[] = [];
+  for (let i = 0; i < safeTeamCount && i < playerCounts.length; i++) {
+    const count = Math.floor(playerCounts[i] ?? 0);
+    if (count > 0) activeCounts.push(count);
+  }
+
+  if (activeCounts.length === 0) {
+    return { totalTurns, minPerPlayer: 0, maxPerPlayer: 0, hasPlayers: false };
+  }
+
+  if (safeRounds === Infinity) {
+    return {
+      totalTurns: Infinity,
+      minPerPlayer: Infinity,
+      maxPerPlayer: Infinity,
+      hasPlayers: true,
+    };
+  }
+
+  let minPerPlayer = Infinity;
+  let maxPerPlayer = 0;
+  for (const p of activeCounts) {
+    const teamMin = Math.floor(safeRounds / p);
+    const teamMax = Math.ceil(safeRounds / p);
+    if (teamMin < minPerPlayer) minPerPlayer = teamMin;
+    if (teamMax > maxPerPlayer) maxPerPlayer = teamMax;
+  }
+
+  return {
+    totalTurns,
+    minPerPlayer: minPerPlayer === Infinity ? 0 : minPerPlayer,
+    maxPerPlayer,
+    hasPlayers: true,
+  };
+}
+
 /**
  * Pure calculation of turn statistics and net score delta.
  */
