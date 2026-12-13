@@ -96,12 +96,6 @@ export interface CapacitorAppPlugin {
   exitApp(): Promise<void> | void;
 }
 
-export interface BeforeInstallPromptEvent extends Event {
-  readonly platforms: string[];
-  readonly userChoice: Promise<{ outcome: 'accepted' | 'dismissed'; platform: string }>;
-  prompt(): Promise<void>;
-}
-
 declare global {
   interface Window {
     Capacitor?: {
@@ -113,7 +107,6 @@ declare global {
   }
 
   interface Navigator {
-    standalone?: boolean;
     userLanguage?: string;
   }
 }

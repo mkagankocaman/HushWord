@@ -43,7 +43,7 @@ This document outlines the completed milestones and planned future stages for **
 
 - **Goal:** Modernize the codebase into strict TypeScript modules with Vite, fix mobile layout edge cases, craft an original tactile visual language, and introduce physical drag-and-fling card gameplay with refined minimal UI audio.
 - **Completed Features:**
-  - **Vite 8 + Strict TypeScript Architecture:** Split monolithic `app.js`/`style.css` into focused modules under `src/` (`i18n`, `state`, `platform`, `audio`, `deck`, `game`, `ui/card`, `ui/screens`, `styles`), migrated card decks to dynamic JSON (`src/decks/{tr,en}.json`), added `vite-plugin-pwa` (Workbox `generateSW`), and added Vitest unit tests (`swipeMath`, `cardTiming`, `deckManager`, `scoring`).
+  - **Vite 8 + Strict TypeScript Architecture:** Split monolithic `app.js`/`style.css` into focused modules under `src/` (`i18n`, `state`, `platform`, `audio`, `deck`, `game`, `ui/card`, `ui/screens`, `styles`), migrated card decks to dynamic JSON (`src/decks/{tr,en}.json`), and added Vitest unit tests (`swipeMath`, `cardTiming`, `deckManager`, `scoring`).
   - **Physical Card Deck, Unclipped Fly-Off & Deck-Advance Reveal (v2.1):** Built Pointer-Events-driven 2D free drag (`SwipeController`) + `motion` spring physics (`CardStack`) with 2 privacy-safe patterned card-back layers underneath, unclipped body-level fixed `.card-fly-layer` off-screen fly-out (`computeExitVector`), flat deck-advance reveal (next card slides face-down from `deck-slot-1` and cross-fades to front with zero 3D flip), viewport-fixed directional edge glow (`EdgeGlow`), rubber-band resistance when passes are exhausted, unified button/keyboard fling animations, and spring Undo return.
   - **Warm Physical Tabletop & Muted Matte Palette (v2.1):** Replaced dark glassmorphism/emoji UI with deep espresso matte surfaces + CSP-safe inline SVG grain, muted warm-sand matte paper cards (`#d9ccb0` / `#cbbc9a` with `#2a1f17` ink), matte warm brass CTAs (`#b88a4a` / `#a37839`), softened tabletop copy (`#e9dfc9`), terracotta & petrol/sage team tones, local variable **Fraunces** + **Inter** fonts (`@fontsource-variable`), and tree-shaken **Lucide** SVG icons.
   - **Critical Layout & UX Fixes:** Container-query (`cqi`) splash & setup wordmarks that never overflow on 320px viewports; full-viewport `fixed inset: 0` blurred pause overlay with masked underlying cards, card-back waiting card, and two-tap exit confirmation; updated default team names (`1. Takım` / `2. Takım` and `Team 1` / `Team 2`) with seamless legacy default migration and custom-name persistence.
@@ -51,7 +51,19 @@ This document outlines the completed milestones and planned future stages for **
 
 ---
 
-## Stage 5: Categories & Custom Deck Selection [Planned]
+## Stage 5: HushWord v2.2 — Calibrated Card Glide, Protected Review Modal, Collapsible Settings & PWA Removal [Completed]
+
+- **Goal:** Refine card animation pacing, eliminate mobile header crowding and accidental summary edits, declutter setup, and remove unused PWA overhead.
+- **Completed Features:**
+  - **Calibrated Card Glide & Weighted Springs:** Fixed the 2× exit-distance overshoot in `computeExitVector` (true centered-card clearance), slowed fly-off to a smooth organic deceleration (`0.50–0.62s`, `ease: [0.16, 1, 0.3, 1]`), and softened deck-advance, deck-shift, undo, and cancelled-drag springs while keeping directional `EdgeGlow` unchanged.
+  - **Play Header End-Turn Slot Swap:** In Infinite Turn Duration mode, `#btn-finish-turn` cleanly replaces the hidden `#timer-box` in the exact same right-hand slot so team names never truncate even at 320px.
+  - **Protected Draft Round Review Modal:** Simplified `#screen-summary` to Net Score + read-only 3-chip breakdown + **Review / Edit Words** button; word adjustments happen inside a full-viewport draft modal (`#review-modal`) that never mutates live history or team scores unless explicitly confirmed via **Save Changes**.
+  - **Collapsible Game Settings:** Made the `OYUN AYARLARI` setup card collapsible via CSS `grid-template-rows` (collapsed by default) with a live one-line parameter summary in its header trigger.
+  - **Complete PWA Removal & Legacy SW Cleanup:** Removed `vite-plugin-pwa`, Service Worker generation, manifest, install banner, and PWA icons (`icon.svg` favicon and `capacitor.config.json` preserved), and added non-blocking legacy SW & cache cleanup on startup so returning visitors never get stuck on stale caches.
+
+---
+
+## Stage 6: Categories & Custom Deck Selection [Planned]
 
 - **Goal:** Let groups tailor game nights to their favorite topics and create their own house decks.
 - **Planned Features:**
@@ -61,7 +73,7 @@ This document outlines the completed milestones and planned future stages for **
 
 ---
 
-## Stage 6: Advanced Game Modes & Analytics [Planned]
+## Stage 7: Advanced Game Modes & Analytics [Planned]
 
 - **Goal:** Expand replayability for larger groups and competitive game nights.
 - **Planned Features:**

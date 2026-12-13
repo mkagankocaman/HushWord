@@ -364,7 +364,7 @@ export class CardStack {
         rotate: [3.2, -2.8],
         scale: [0.955, 0.975],
       },
-      { type: 'spring', stiffness: 360, damping: 30 },
+      { type: 'spring', stiffness: 220, damping: 26 },
     );
     this.slot1ShiftAnim = shift1;
     onAnimSettled(shift1, () => {
@@ -385,7 +385,7 @@ export class CardStack {
         scale: [0.93, 0.955],
         opacity: [0.45, 1],
       },
-      { duration: 0.26, ease: [0.22, 1, 0.36, 1] },
+      { duration: 0.34, ease: [0.22, 1, 0.36, 1] },
     );
     this.slot2ShiftAnim = shift2;
     onAnimSettled(shift2, () => {
@@ -418,7 +418,7 @@ export class CardStack {
       return;
     }
 
-    // Lock swipe interaction while advancing/revealing (~220ms) so unseen cards cannot be swiped.
+    // Lock swipe interaction while advancing/revealing (~240ms) so unseen cards cannot be swiped.
     this.advanceLocked = true;
     this.advanceUnlockTimer = window.setTimeout(() => {
       this.advanceUnlockTimer = null;
@@ -436,7 +436,7 @@ export class CardStack {
         rotate: [-2.8, 0],
         scale: [0.975, 1],
       },
-      { type: 'spring', stiffness: 380, damping: 30 },
+      { type: 'spring', stiffness: 240, damping: 26 },
     );
     this.activeEntranceAnim = anim;
 
@@ -556,7 +556,7 @@ export class CardStack {
         rotate: [startRot, 0],
         opacity: [0.45, 1],
       },
-      { type: 'spring', stiffness: 420, damping: 30 },
+      { type: 'spring', stiffness: 260, damping: 26 },
     );
     this.activeEntranceAnim = anim;
 

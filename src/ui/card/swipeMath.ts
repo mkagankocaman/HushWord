@@ -51,20 +51,20 @@ export const RUBBER_BAND_LIMIT = 72;
 export const DRAG_DEADZONE_PX = 4;
 
 /** Fly-off exit duration bounds (seconds) for full-motion card exits. */
-export const EXIT_MIN_DURATION_S = 0.38;
-export const EXIT_MAX_DURATION_S = 0.45;
+export const EXIT_MIN_DURATION_S = 0.50;
+export const EXIT_MAX_DURATION_S = 0.62;
 
 /** Timing constants (ms) for deck-advance reveal and interaction lock. */
-export const ADVANCE_REVEAL_DELAY_MS = 170;
-export const ADVANCE_CROSSFADE_MS = 140;
-export const ADVANCE_LOCK_MS = 220;
+export const ADVANCE_REVEAL_DELAY_MS = 220;
+export const ADVANCE_CROSSFADE_MS = 200;
+export const ADVANCE_LOCK_MS = 240;
 export const REDUCED_MOTION_EXIT_MS = 150;
 
-/** Extra off-screen clearance margin (px) beyond viewport + rotated card radius. */
-export const EXIT_CLEARANCE_MARGIN_PX = 96;
+/** Extra off-screen clearance margin (px) beyond viewport edge + rotated card radius. */
+export const EXIT_CLEARANCE_MARGIN_PX = 48;
 
 /** Velocity multiplier (ms) converting px/ms flick speed into extra fly-off distance. */
-const EXIT_VELOCITY_DISTANCE_MS = 160;
+export const EXIT_VELOCITY_DISTANCE_MS = 110;
 
 /**
  * Resolves a completed drag gesture into a swipe action or null (spring back).
@@ -113,8 +113,8 @@ export function resolveSwipe(
 
 /**
  * Computes the off-screen fly-out target vector and exit duration for a committed card.
- * Guarantees full viewport clearance (including rotated bounding diagonal) along the exit axis,
- * monotonically increases distance with velocity, and clamps duration to [0.38, 0.45] seconds.
+ * Guarantees full viewport clearance from the centered deck (including rotated bounding diagonal)
+ * along the exit axis, monotonically increases distance with velocity, and clamps duration to [0.50, 0.62]s.
  */
 export function computeExitVector(
   dir: CommitDir,
@@ -135,12 +135,13 @@ export function computeExitVector(
   const speedBoost = axisVel * EXIT_VELOCITY_DISTANCE_MS;
   const duration = Math.max(
     EXIT_MIN_DURATION_S,
-    Math.min(EXIT_MAX_DURATION_S, EXIT_MAX_DURATION_S - axisVel * 0.035),
+    Math.min(EXIT_MAX_DURATION_S, EXIT_MAX_DURATION_S - axisVel * 0.05),
   );
 
   if (dir === 'correct' || dir === 'forbidden') {
     const signX = dir === 'correct' ? 1 : -1;
-    const minClearanceX = Math.max(safeVw, safeCw) + halfDiag + EXIT_CLEARANCE_MARGIN_PX;
+    // True center-to-edge distance plus rotated half-diagonal and breathing margin.
+    const minClearanceX = Math.ceil(safeVw * 0.5) + halfDiag + EXIT_CLEARANCE_MARGIN_PX;
     const forwardStart = Math.sign(from.x) === signX ? Math.abs(from.x) : 0;
     const targetMagX = Math.max(minClearanceX, forwardStart + safeCw) + speedBoost;
     const targetX = signX * targetMagX;
@@ -155,7 +156,7 @@ export function computeExitVector(
 
   // Pass flies upward by default unless dragged or flicked downward.
   const signY = from.y !== 0 ? Math.sign(from.y) : vel.vy !== 0 ? Math.sign(vel.vy) : -1;
-  const minClearanceY = Math.max(safeVh, safeCh) + halfDiag + EXIT_CLEARANCE_MARGIN_PX;
+  const minClearanceY = Math.ceil(safeVh * 0.5) + halfDiag + EXIT_CLEARANCE_MARGIN_PX;
   const forwardStartY = Math.sign(from.y) === signY ? Math.abs(from.y) : 0;
   const targetMagY = Math.max(minClearanceY, forwardStartY + safeCh) + speedBoost;
   const targetY = signY * targetMagY;

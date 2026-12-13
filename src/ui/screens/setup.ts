@@ -3,7 +3,6 @@ import { soundManager } from '../../audio/SoundManager';
 import { initDeckPool } from '../../deck/deckManager';
 import { isDefaultTeamName, t } from '../../i18n';
 import { haptics } from '../../platform/haptics';
-import type { PWAInstallController } from '../../platform/pwa';
 import { gameState } from '../../state/gameState';
 import { preferences } from '../../state/preferences';
 import { loadSavedSettings, saveSettings } from '../../state/storage';
@@ -11,7 +10,6 @@ import { loadSavedSettings, saveSettings } from '../../state/storage';
 export interface SetupScreenCallbacks {
   onLanguageChange: (lang: Language) => Promise<void>;
   onStartGame: () => void;
-  pwaController: PWAInstallController;
 }
 
 let resetDeckTimer: number | null = null;
@@ -33,6 +31,27 @@ function getTabuPenaltyValue(): number {
   return Math.max(0, Math.min(10, parsed));
 }
 
+function updateSettingsSummary(): void {
+  const summaryEl = document.getElementById('setup-settings-summary');
+  if (!summaryEl) return;
+
+  const inputTime = document.getElementById('input-time') as HTMLInputElement | null;
+  const inputRounds = document.getElementById('input-rounds') as HTMLInputElement | null;
+  const inputPass = document.getElementById('input-pass-limit') as HTMLInputElement | null;
+
+  const timeVal = parseInt(inputTime?.value ?? '60', 10);
+  const roundsVal = parseInt(inputRounds?.value ?? '3', 10);
+  const passVal = parseInt(inputPass?.value ?? '3', 10);
+  const penaltyVal = getTabuPenaltyValue();
+
+  const timeStr = timeVal >= 135 ? '∞' : `${timeVal}${t('secondsShortUnit')}`;
+  const roundsStr = roundsVal >= 21 ? `∞ ${t('roundsUnit')}` : `${roundsVal} ${t('roundsUnit')}`;
+  const passStr = passVal >= 11 ? `∞ ${t('passUnit')}` : `${passVal} ${t('passUnit')}`;
+  const penaltyStr = penaltyVal === 0 ? '0' : `-${penaltyVal}`;
+
+  summaryEl.textContent = t('settingsSummary', timeStr, roundsStr, passStr, penaltyStr);
+}
+
 function setTabuPenaltyValue(newVal: number, triggerFeedback = false): void {
   const el = document.getElementById('input-tabu-penalty') as HTMLInputElement | null;
   const badge = document.getElementById('tabu-penalty-val');
@@ -44,9 +63,24 @@ function setTabuPenaltyValue(newVal: number, triggerFeedback = false): void {
   if (badge) {
     badge.textContent = t('penaltyValueText', clamped);
   }
+  updateSettingsSummary();
+
   if (triggerFeedback) {
     soundManager.playUiTick();
     void haptics.trigger('tick');
+  }
+}
+
+function setGameSettingsExpanded(expanded: boolean): void {
+  const card = document.getElementById('setup-game-settings-card');
+  const trigger = document.getElementById('btn-toggle-game-settings');
+  const body = document.getElementById('game-settings-body');
+
+  card?.classList.toggle('is-open', expanded);
+  trigger?.setAttribute('aria-expanded', String(expanded));
+  if (body) {
+    body.setAttribute('aria-hidden', String(!expanded));
+    body.toggleAttribute('inert', !expanded);
   }
 }
 
@@ -65,6 +99,7 @@ export function loadSetupFormFromStorage(lang: Language): void {
   if (inputRounds) inputRounds.value = String(saved.roundsSliderValue);
   if (inputPass) inputPass.value = String(saved.passSliderValue);
   setTabuPenaltyValue(saved.tabuPenalty, false);
+  updateSettingsSummary();
 }
 
 function persistSetupForm(): void {
@@ -93,12 +128,6 @@ export function updateDeckCountUI(remaining: number): void {
   if (el) {
     el.textContent = String(remaining);
   }
-}
-
-export function setPwaBannerVisible(visible: boolean): void {
-  const banner = document.getElementById('pwa-install-banner');
-  if (!banner) return;
-  banner.classList.toggle('hidden', !visible);
 }
 
 export function applySetupLanguage(): void {
@@ -131,9 +160,6 @@ export function applySetupLanguage(): void {
     'btn-start-game-text': t('startGameBtn'),
     'lbl-sound-toggle': t('soundEffectsLabel'),
     'lbl-haptics-toggle': t('hapticsLabel'),
-    'pwa-install-title': t('pwaInstallTitle'),
-    'pwa-install-desc': t('pwaInstallDesc'),
-    'pwa-install-btn-text': t('pwaInstallBtn'),
   };
 
   Object.entries(textMap).forEach(([id, text]) => {
@@ -185,6 +211,8 @@ export function applySetupLanguage(): void {
     penaltyBadge.textContent = t('penaltyValueText', getTabuPenaltyValue());
   }
 
+  updateSettingsSummary();
+
   // Update default team names while preserving custom user names
   const t1Input = document.getElementById('team1-name') as HTMLInputElement | null;
   const t2Input = document.getElementById('team2-name') as HTMLInputElement | null;
@@ -208,6 +236,7 @@ export function initSetupScreen(callbacks: SetupScreenCallbacks): void {
   const btnEn = document.getElementById('btn-lang-en');
   const t1Input = document.getElementById('team1-name') as HTMLInputElement | null;
   const t2Input = document.getElementById('team2-name') as HTMLInputElement | null;
+  const btnToggleSettings = document.getElementById('btn-toggle-game-settings');
   const inputTime = document.getElementById('input-time') as HTMLInputElement | null;
   const timeValEl = document.getElementById('time-val');
   const inputRounds = document.getElementById('input-rounds') as HTMLInputElement | null;
@@ -220,10 +249,19 @@ export function initSetupScreen(callbacks: SetupScreenCallbacks): void {
   const btnPenaltyPlus = document.getElementById('btn-penalty-plus');
   const btnResetDeck = document.getElementById('btn-reset-deck');
   const btnResetDeckText = document.getElementById('btn-reset-deck-text');
-  const btnPwaInstall = document.getElementById('btn-pwa-install');
   const btnStartGame = document.getElementById('btn-start-game');
   const soundSwitch = document.getElementById('toggle-sound-setup') as HTMLInputElement | null;
   const hapticsSwitch = document.getElementById('toggle-haptics-setup') as HTMLInputElement | null;
+
+  // Always start with Game Settings collapsed on page load
+  setGameSettingsExpanded(false);
+
+  btnToggleSettings?.addEventListener('click', () => {
+    const currentlyExpanded = btnToggleSettings.getAttribute('aria-expanded') === 'true';
+    setGameSettingsExpanded(!currentlyExpanded);
+    soundManager.playUiTick();
+    void haptics.trigger('tick');
+  });
 
   // Persist custom team names immediately on edit so reload preserves them
   const onTeamNameEdit = (): void => {
@@ -251,6 +289,7 @@ export function initSetupScreen(callbacks: SetupScreenCallbacks): void {
         timeValEl.textContent = val >= 135 ? t('infinite') : `${val} ${t('secondsUnit')}`;
       }
       updateSliderTrackFill(inputTime);
+      updateSettingsSummary();
       if (inputTime.value !== lastVal) {
         lastVal = inputTime.value;
         void haptics.trigger('tick');
@@ -267,6 +306,7 @@ export function initSetupScreen(callbacks: SetupScreenCallbacks): void {
         roundsValEl.textContent = val >= 21 ? t('infinite') : `${val} ${t('roundsUnit')}`;
       }
       updateSliderTrackFill(inputRounds);
+      updateSettingsSummary();
       if (inputRounds.value !== lastVal) {
         lastVal = inputRounds.value;
         void haptics.trigger('tick');
@@ -283,6 +323,7 @@ export function initSetupScreen(callbacks: SetupScreenCallbacks): void {
         passValEl.textContent = val >= 11 ? t('infinite') : `${val} ${t('passUnit')}`;
       }
       updateSliderTrackFill(inputPass);
+      updateSettingsSummary();
       if (inputPass.value !== lastVal) {
         lastVal = inputPass.value;
         void haptics.trigger('tick');
@@ -308,6 +349,7 @@ export function initSetupScreen(callbacks: SetupScreenCallbacks): void {
         if (penaltyValEl) {
           penaltyValEl.textContent = t('penaltyValueText', clamped);
         }
+        updateSettingsSummary();
       }
     });
 
@@ -363,12 +405,6 @@ export function initSetupScreen(callbacks: SetupScreenCallbacks): void {
     }, 1200);
   });
 
-  // PWA install action
-  btnPwaInstall?.addEventListener('click', () => {
-    soundManager.playUiTick();
-    void callbacks.pwaController.promptInstall();
-  });
-
   // Start Game CTA
   btnStartGame?.addEventListener('click', () => {
     soundManager.init();
@@ -376,9 +412,6 @@ export function initSetupScreen(callbacks: SetupScreenCallbacks): void {
     void haptics.trigger('pass');
 
     persistSetupForm();
-
-    const t1Input = document.getElementById('team1-name') as HTMLInputElement | null;
-    const t2Input = document.getElementById('team2-name') as HTMLInputElement | null;
 
     const team1 = (t1Input?.value ?? '').trim() || t('team1Default');
     const team2 = (t2Input?.value ?? '').trim() || t('team2Default');

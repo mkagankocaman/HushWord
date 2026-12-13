@@ -34,7 +34,7 @@ function measureTimerPath(): void {
 
 export function applyPlayLanguage(): void {
   const textMap: Record<string, string> = {
-    'btn-finish-turn-text': t('endTurnBtn'),
+    'btn-finish-turn-text': t('endTurnShortBtn'),
     'lbl-stat-correct': t('statCorrect'),
     'lbl-stat-tabu': t('statForbidden'),
     'lbl-stat-pass': t('statPass'),
@@ -49,7 +49,10 @@ export function applyPlayLanguage(): void {
 
   const btnFinish = document.getElementById('btn-finish-turn');
   const btnPause = document.getElementById('btn-pause');
-  if (btnFinish) btnFinish.title = t('tooltipFinishTurn');
+  if (btnFinish) {
+    btnFinish.title = t('tooltipFinishTurn');
+    btnFinish.setAttribute('aria-label', t('tooltipFinishTurn'));
+  }
   if (btnPause) {
     btnPause.title = t('tooltipPause');
     btnPause.setAttribute('aria-label', t('tooltipPause'));
@@ -165,13 +168,16 @@ export function preparePlayScreen(firstCard: Card | null): void {
     labelTabu.textContent = t('forbiddenBtn', gameState.tabuPenalty);
   }
 
+  const isInfiniteTurn = gameState.turnDuration === Infinity;
   const btnFinish = document.getElementById('btn-finish-turn');
-  if (btnFinish) {
-    btnFinish.classList.toggle('hidden', gameState.turnDuration !== Infinity);
-  }
+  const timerBox = document.getElementById('timer-box');
+  btnFinish?.classList.toggle('hidden', !isInfiniteTurn);
+  timerBox?.classList.toggle('hidden', isInfiniteTurn);
 
   document.getElementById('card-container')?.classList.remove('is-pause-masked');
-  measureTimerPath();
+  if (!isInfiniteTurn) {
+    measureTimerPath();
+  }
   updatePlayStatsUI();
   updatePlayTimerUI(gameState.timeLeft, gameState.turnDuration);
   cardStack?.resetInteraction();

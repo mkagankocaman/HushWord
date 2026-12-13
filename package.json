@@ -1,7 +1,7 @@
 {
   "name": "hushword",
-  "version": "2.0.0",
-  "description": "A fast-paced, offline-ready word-guessing party game built with TypeScript and Vite.",
+  "version": "2.2.0",
+  "description": "A fast-paced word-guessing party game built with TypeScript and Vite.",
   "type": "module",
   "private": false,
   "license": "MIT",
@@ -17,8 +17,6 @@
   "keywords": [
     "word-game",
     "party-game",
-    "pwa",
-    "offline-first",
     "typescript",
     "vite",
     "hushword",
@@ -42,7 +40,6 @@
   "devDependencies": {
     "typescript": "^7.0.2",
     "vite": "^8.4.2",
-    "vite-plugin-pwa": "^2.0.0",
     "vitest": "^4.1.12"
   }
 }

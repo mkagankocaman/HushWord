@@ -12,12 +12,14 @@ export interface TranslationDict {
   team2Placeholder: string;
   turnDurationLabel: string;
   secondsUnit: string;
+  secondsShortUnit: string;
   totalRoundsLabel: string;
   roundsUnit: string;
   forbiddenPenaltyLabel: string;
   penaltyUnit: string;
   passLimitLabel: string;
   passUnit: string;
+  settingsSummary: (time: string, rounds: string, pass: string, penalty: string) => string;
   remainingCards: string;
   resetDeckBtn: string;
   deckResetSuccess: string;
@@ -42,10 +44,7 @@ export interface TranslationDict {
   soundLabelShort: string;
   hapticsLabelShort: string;
 
-  // PWA & Mobile
-  pwaInstallTitle: string;
-  pwaInstallDesc: string;
-  pwaInstallBtn: string;
+  // Navigation & Confirmations
   exitConfirm: string;
 
   // Ready Screen
@@ -63,6 +62,7 @@ export interface TranslationDict {
   pauseExitConfirmBtn: string;
   pauseScoreLabel: string;
   endTurnBtn: string;
+  endTurnShortBtn: string;
   undoBtn: string;
   undoTitle: string;
   forbiddenBtn: (p: number) => string;
@@ -77,10 +77,19 @@ export interface TranslationDict {
   stampNoPass: string;
   swipeHint: string;
 
-  // Summary Screen
+  // Summary Screen & Review Modal
   summaryTitle: string;
   summaryTeamSubtitle: (team: string) => string;
   summaryNetLabel: string;
+  summaryCorrectLabel: string;
+  summaryForbiddenLabel: string;
+  summaryPassLabel: string;
+  reviewWordsBtn: (n: number) => string;
+  reviewModalTitle: string;
+  reviewDraftScoreLabel: string;
+  reviewCancelBtn: string;
+  reviewSaveBtn: string;
+  reviewNoChangesHint: string;
   playedWordsTitle: string;
   reviewHint: string;
   noWordsPlayed: string;
@@ -114,12 +123,15 @@ export const TRANSLATIONS: Record<Language, TranslationDict> = {
     team2Placeholder: '2. Takım',
     turnDurationLabel: 'Tur Süresi',
     secondsUnit: 'saniye',
+    secondsShortUnit: 'sn',
     totalRoundsLabel: 'Toplam Tur Sayısı',
     roundsUnit: 'Tur',
     forbiddenPenaltyLabel: 'Yasak Kelime Cezası',
     penaltyUnit: 'Puan',
     passLimitLabel: 'Her Turdaki Pas Hakkı',
     passUnit: 'Pas',
+    settingsSummary: (time: string, rounds: string, pass: string, penalty: string) =>
+      `${time} · ${rounds} · ${pass} · ${penalty}`,
     remainingCards: 'Kalan Kart',
     resetDeckBtn: 'Desteyi Yenile',
     deckResetSuccess: 'Sıfırlandı!',
@@ -144,10 +156,7 @@ export const TRANSLATIONS: Record<Language, TranslationDict> = {
     soundLabelShort: 'Ses',
     hapticsLabelShort: 'Titreşim',
 
-    // PWA & Mobile
-    pwaInstallTitle: 'Uygulamayı Cihazına Yükle',
-    pwaInstallDesc: 'İnternet bağlantısı olmadan tam ekran oynamak için ana ekranına ekle.',
-    pwaInstallBtn: 'Ana Ekrana Ekle',
+    // Navigation & Confirmations
     exitConfirm: 'Aktif oyundan çıkmak ve ana menüye dönmek istediğinize emin misiniz?',
 
     // Ready Screen
@@ -165,6 +174,7 @@ export const TRANSLATIONS: Record<Language, TranslationDict> = {
     pauseExitConfirmBtn: 'Emin misin? Çık',
     pauseScoreLabel: 'Skor',
     endTurnBtn: 'Turu Bitir',
+    endTurnShortBtn: 'Bitir',
     undoBtn: 'Geri Al',
     undoTitle: 'Son yapılan hareketi geri al ve süreyi durdur',
     forbiddenBtn: (p: number) => (p === 0 ? 'YASAK (0)' : `YASAK (-${p})`),
@@ -179,10 +189,19 @@ export const TRANSLATIONS: Record<Language, TranslationDict> = {
     stampNoPass: 'PAS YOK',
     swipeHint: 'Kaydır veya dokun',
 
-    // Summary Screen
+    // Summary Screen & Review Modal
     summaryTitle: 'Tur Tamamlandı!',
     summaryTeamSubtitle: (team: string) => `${team} Sonuçları`,
     summaryNetLabel: 'Bu Turda Kazanılan Net Puan',
+    summaryCorrectLabel: 'Doğru',
+    summaryForbiddenLabel: 'Yasak',
+    summaryPassLabel: 'Pas',
+    reviewWordsBtn: (n: number) => `Kelimeleri İncele / Düzenle (${n})`,
+    reviewModalTitle: 'Oynanan Kelimeler',
+    reviewDraftScoreLabel: 'Taslak Net Puan',
+    reviewCancelBtn: 'Vazgeç',
+    reviewSaveBtn: 'Değişiklikleri Kaydet',
+    reviewNoChangesHint: 'Kaydetmek için bir sonuç değiştirin',
     playedWordsTitle: 'Oynanan Kelimeler:',
     reviewHint: 'Sonuçları düzeltmek için tıklayın',
     noWordsPlayed: 'Bu turda kelime oynanmadı.',
@@ -213,12 +232,15 @@ export const TRANSLATIONS: Record<Language, TranslationDict> = {
     team2Placeholder: 'Team 2',
     turnDurationLabel: 'Turn Duration',
     secondsUnit: 'seconds',
+    secondsShortUnit: 's',
     totalRoundsLabel: 'Total Rounds',
     roundsUnit: 'Rounds',
     forbiddenPenaltyLabel: 'Forbidden Word Penalty',
     penaltyUnit: 'Points',
     passLimitLabel: 'Pass Limit Per Turn',
     passUnit: 'Passes',
+    settingsSummary: (time: string, rounds: string, pass: string, penalty: string) =>
+      `${time} · ${rounds} · ${pass} · ${penalty}`,
     remainingCards: 'Remaining Cards',
     resetDeckBtn: 'Reset Deck',
     deckResetSuccess: 'Reset!',
@@ -243,10 +265,7 @@ export const TRANSLATIONS: Record<Language, TranslationDict> = {
     soundLabelShort: 'Sound',
     hapticsLabelShort: 'Haptics',
 
-    // PWA & Mobile
-    pwaInstallTitle: 'Install App on Device',
-    pwaInstallDesc: 'Add to home screen for full-screen offline gameplay.',
-    pwaInstallBtn: 'Add to Home Screen',
+    // Navigation & Confirmations
     exitConfirm: 'Are you sure you want to exit the game and return to the main menu?',
 
     // Ready Screen
@@ -264,6 +283,7 @@ export const TRANSLATIONS: Record<Language, TranslationDict> = {
     pauseExitConfirmBtn: 'Confirm Exit',
     pauseScoreLabel: 'Score',
     endTurnBtn: 'End Turn',
+    endTurnShortBtn: 'End',
     undoBtn: 'Undo',
     undoTitle: 'Undo the last action and pause the timer',
     forbiddenBtn: (p: number) => (p === 0 ? 'FORBIDDEN (0)' : `FORBIDDEN (-${p})`),
@@ -278,10 +298,19 @@ export const TRANSLATIONS: Record<Language, TranslationDict> = {
     stampNoPass: 'NO PASSES',
     swipeHint: 'Swipe or tap',
 
-    // Summary Screen
+    // Summary Screen & Review Modal
     summaryTitle: 'Turn Complete!',
     summaryTeamSubtitle: (team: string) => `${team} Results`,
     summaryNetLabel: 'Net Points Earned This Turn',
+    summaryCorrectLabel: 'Correct',
+    summaryForbiddenLabel: 'Forbidden',
+    summaryPassLabel: 'Pass',
+    reviewWordsBtn: (n: number) => `Review / Edit Words (${n})`,
+    reviewModalTitle: 'Played Words',
+    reviewDraftScoreLabel: 'Draft Net Score',
+    reviewCancelBtn: 'Cancel',
+    reviewSaveBtn: 'Save Changes',
+    reviewNoChangesHint: 'Adjust a word to enable saving',
     playedWordsTitle: 'Played Words:',
     reviewHint: 'Click buttons to adjust results',
     noWordsPlayed: 'No words were played this turn.',

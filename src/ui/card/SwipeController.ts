@@ -111,8 +111,8 @@ export function animateCardFlyOff(
       },
       {
         duration: exit.duration,
-        ease: [0.3, 0.7, 0.2, 1],
-        opacity: { duration: exit.duration, times: [0, 0.75, 1], ease: 'linear' },
+        ease: [0.16, 1, 0.3, 1],
+        opacity: { duration: exit.duration, times: [0, 0.72, 1], ease: 'linear' },
       },
     );
   }
@@ -468,7 +468,7 @@ export class SwipeController {
       : animate(
           el,
           { x: [fromX, 0], y: [fromY, 0], rotate: [fromRot, 0] },
-          { type: 'spring', stiffness: 500, damping: 32 },
+          { type: 'spring', stiffness: 340, damping: 28 },
         );
 
     this.springAnim = anim;

@@ -160,26 +160,30 @@ describe('computeExitVector', () => {
   const viewport = { width: 390, height: 844 };
   const card = { width: 320, height: 420 };
 
-  it('clears the viewport completely on right (correct) and left (forbidden) exits', () => {
-    const halfDiag = Math.hypot(card.width, card.height) * 0.5;
+  it('clears the viewport completely from centered position on right (correct) and left (forbidden) exits without 2x overshoot', () => {
+    const halfDiag = Math.ceil(Math.hypot(card.width, card.height) * 0.5);
+    const minNeededX = Math.ceil(viewport.width * 0.5) + halfDiag;
     const right = computeExitVector('correct', { x: 0, y: 0, rot: 0 }, { vx: 0, vy: 0 }, viewport, card);
     const left = computeExitVector('forbidden', { x: 0, y: 0, rot: 0 }, { vx: 0, vy: 0 }, viewport, card);
 
-    expect(right.targetX).toBeGreaterThan(viewport.width + halfDiag);
+    expect(right.targetX).toBeGreaterThan(minNeededX);
+    expect(right.targetX).toBeLessThan(viewport.width + halfDiag);
     expect(right.targetRot).toBeGreaterThan(0);
-    expect(left.targetX).toBeLessThan(-(viewport.width + halfDiag));
+    expect(left.targetX).toBeLessThan(-minNeededX);
+    expect(Math.abs(left.targetX)).toBeLessThan(viewport.width + halfDiag);
     expect(left.targetRot).toBeLessThan(0);
   });
 
   it('clears the viewport completely on upward and downward pass exits (defaults to upward)', () => {
-    const halfDiag = Math.hypot(card.width, card.height) * 0.5;
+    const halfDiag = Math.ceil(Math.hypot(card.width, card.height) * 0.5);
+    const minNeededY = Math.ceil(viewport.height * 0.5) + halfDiag;
     const passDefault = computeExitVector('pass', { x: 0, y: 0, rot: 0 }, { vx: 0, vy: 0 }, viewport, card);
     const passUp = computeExitVector('pass', { x: 10, y: -60, rot: 0.5 }, { vx: 0, vy: -0.9 }, viewport, card);
     const passDown = computeExitVector('pass', { x: -10, y: 60, rot: -0.5 }, { vx: 0, vy: 0.9 }, viewport, card);
 
-    expect(passDefault.targetY).toBeLessThan(-(viewport.height + halfDiag));
-    expect(passUp.targetY).toBeLessThan(-(viewport.height + halfDiag));
-    expect(passDown.targetY).toBeGreaterThan(viewport.height + halfDiag);
+    expect(passDefault.targetY).toBeLessThan(-minNeededY);
+    expect(passUp.targetY).toBeLessThan(-minNeededY);
+    expect(passDown.targetY).toBeGreaterThan(minNeededY);
   });
 
   it('increases exit distance strictly monotonically with flick velocity in every direction', () => {
@@ -206,7 +210,7 @@ describe('computeExitVector', () => {
     }
   });
 
-  it('keeps exit duration strictly within [0.38, 0.45] seconds across all velocities', () => {
+  it('keeps exit duration strictly within [0.50, 0.62] seconds across all velocities', () => {
     for (const v of [0, 0.25, 0.8, 1.5, 4.0, 10.0]) {
       const r = computeExitVector('correct', { x: 0, y: 0, rot: 0 }, { vx: v, vy: 0 }, viewport, card);
       const l = computeExitVector('forbidden', { x: 0, y: 0, rot: 0 }, { vx: -v, vy: 0 }, viewport, card);

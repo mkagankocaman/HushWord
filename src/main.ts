@@ -13,7 +13,6 @@ import {
 import { detectInitialLanguage } from './i18n';
 import { haptics } from './platform/haptics';
 import { initNavigationManager, pushScreenHistory } from './platform/navigation';
-import { initPWAInstall, registerPWA } from './platform/pwa';
 import { initVisibilityWakeLock, releaseWakeLock } from './platform/wakeLock';
 import { gameState } from './state/gameState';
 import { preferences } from './state/preferences';
@@ -42,13 +41,14 @@ import {
   applySetupLanguage,
   initSetupScreen,
   loadSetupFormFromStorage,
-  setPwaBannerVisible,
   updateDeckCountUI,
 } from './ui/screens/setup';
 import { dismissSplash, startSplashProgress } from './ui/screens/splash';
 import {
   applySummaryLanguage,
+  closeReviewModal,
   initSummaryScreen,
+  isSummaryReviewModalOpen,
   renderSummaryScreen,
 } from './ui/screens/summary';
 
@@ -62,7 +62,26 @@ function getScreenElements(): Record<ScreenName, HTMLElement | null> {
   };
 }
 
-let pwaInstallAvailable = false;
+function cleanupLegacyServiceWorkers(): void {
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker
+      .getRegistrations()
+      .then((regs) => {
+        regs.forEach((reg) => void reg.unregister());
+      })
+      .catch(() => {});
+  }
+  if ('caches' in window) {
+    caches
+      .keys()
+      .then((keys) => {
+        keys
+          .filter((k) => k.includes('workbox') || k.includes('hushword'))
+          .forEach((k) => void caches.delete(k));
+      })
+      .catch(() => {});
+  }
+}
 
 function showScreen(screenName: ScreenName, pushHistory = true): void {
   gameState.currentScreen = screenName;
@@ -84,8 +103,6 @@ function showScreen(screenName: ScreenName, pushHistory = true): void {
       el.classList.add('hidden');
     }
   });
-
-  setPwaBannerVisible(pwaInstallAvailable && screenName === 'setup');
 }
 
 function applyAllLanguageUI(): void {
@@ -97,6 +114,7 @@ function applyAllLanguageUI(): void {
 }
 
 function exitToSetupMenu(): void {
+  closeReviewModal(true);
   hideCountdownOverlay();
   hidePauseOverlay(true);
   resetActiveTurnState();
@@ -121,8 +139,9 @@ async function switchLanguage(lang: Language): Promise<void> {
 }
 
 async function bootstrap(): Promise<void> {
-  // 1. Hydrate all tree-shaken Lucide icons and kick off splash progress bar
+  // 1. Hydrate all tree-shaken Lucide icons, clear legacy SW caches, and start splash
   hydrateIcons(document);
+  cleanupLegacyServiceWorkers();
   startSplashProgress();
 
   // 2. Unlock Web Audio on first user interaction (Safari / iOS)
@@ -144,14 +163,8 @@ async function bootstrap(): Promise<void> {
     { passive: false },
   );
 
-  // 3. Preferences, PWA service worker & install prompt
+  // 3. Preferences store
   preferences.init();
-  registerPWA();
-
-  const pwaController = initPWAInstall((available) => {
-    pwaInstallAvailable = available;
-    setPwaBannerVisible(available && gameState.currentScreen === 'setup');
-  });
 
   // 4. Visibility wake-lock auto-pause & hardware back-button navigation
   initVisibilityWakeLock({
@@ -170,6 +183,11 @@ async function bootstrap(): Promise<void> {
       pushScreenHistory('play');
     },
     onBackToSetup: () => {
+      if (isSummaryReviewModalOpen()) {
+        closeReviewModal(false);
+        pushScreenHistory('summary');
+        return;
+      }
       exitToSetupMenu();
     },
   });
@@ -217,7 +235,6 @@ async function bootstrap(): Promise<void> {
       renderReadyScreen();
       showScreen('ready');
     },
-    pwaController,
   });
 
   initReadyScreen({

@@ -4,20 +4,16 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-  <meta name="description" content="HushWord is a fast-paced, offline-ready word-guessing party game with English and Turkish card decks.">
+  <meta name="description" content="HushWord is a fast-paced word-guessing party game with English and Turkish card decks.">
   <meta property="og:title" content="HushWord - Word Guessing Party Game">
-  <meta property="og:description" content="Describe the target word without saying the forbidden clues. Play offline with friends in English or Turkish.">
+  <meta property="og:description" content="Describe the target word without saying the forbidden clues. Play with friends in English or Turkish.">
   <meta property="og:type" content="website">
   <meta name="theme-color" content="#17110d">
   <meta name="msapplication-navbutton-color" content="#17110d">
-  <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta name="apple-mobile-web-app-title" content="HushWord">
 
   <title>HushWord</title>
 
   <link rel="icon" type="image/svg+xml" href="/icons/icon.svg">
-  <link rel="apple-touch-icon" href="/icons/icon-192.png">
 </head>
 
 <body>
@@ -116,6 +112,36 @@
     </div>
   </div>
 
+  <!-- PROTECTED ROUND REVIEW MODAL (body-level, draft-only editing with Save/Cancel) -->
+  <div id="review-modal" class="review-modal hidden" role="dialog" aria-modal="true" aria-labelledby="review-modal-title">
+    <div id="review-modal-sheet" class="review-modal-sheet">
+      <header class="review-modal-header">
+        <div class="review-modal-title-row">
+          <h3 id="review-modal-title" class="review-modal-title">Played Words</h3>
+          <button id="btn-review-close" class="review-modal-close" type="button" aria-label="Cancel">
+            <span class="btn-icon-sm" data-icon="x"></span>
+          </button>
+        </div>
+        <div class="review-draft-score-bar">
+          <span id="review-draft-score-label" class="review-draft-score-label">Draft Net Score</span>
+          <span id="review-draft-score-value" class="review-draft-score-value">+0</span>
+        </div>
+        <p id="review-modal-hint" class="review-modal-hint">Adjust a word to enable saving</p>
+      </header>
+
+      <div class="review-modal-body">
+        <div id="summary-history-list" class="summary-history-list">
+          <!-- Populated by summary.ts -->
+        </div>
+      </div>
+
+      <footer class="review-modal-footer">
+        <button id="btn-review-cancel" class="btn btn-ghost review-footer-btn" type="button">Cancel</button>
+        <button id="btn-review-save" class="btn btn-paper review-footer-btn" type="button" disabled>Save Changes</button>
+      </footer>
+    </div>
+  </div>
+
   <!-- MAIN APPLICATION CONTAINER -->
   <div id="app">
 
@@ -159,59 +185,75 @@
           </div>
         </section>
 
-        <!-- SECTION 2: GAME SETTINGS -->
-        <section class="setup-section-card">
-          <div id="lbl-game-settings" class="section-title">GAME SETTINGS</div>
+        <!-- SECTION 2: COLLAPSIBLE GAME SETTINGS (Collapsed by default) -->
+        <section id="setup-game-settings-card" class="setup-section-card settings-accordion-card">
+          <button
+            type="button"
+            id="btn-toggle-game-settings"
+            class="settings-accordion-trigger"
+            aria-expanded="false"
+            aria-controls="game-settings-body"
+          >
+            <span class="settings-accordion-heading">
+              <span id="lbl-game-settings" class="section-title-inline">GAME SETTINGS</span>
+              <span id="setup-settings-summary" class="settings-summary-text">60s · 3 Rounds · 3 Passes · -1</span>
+            </span>
+            <span class="settings-accordion-chevron" data-icon="chevronDown"></span>
+          </button>
 
-          <!-- Turn Duration: 15s to 120s step 15, 135=Infinite, default 60s -->
-          <div class="form-group">
-            <div class="slider-row-label">
-              <label id="lbl-turn-time" for="input-time">Turn Duration</label>
-              <span id="time-val" class="slider-val-badge">60 seconds</span>
-            </div>
-            <div class="range-slider-wrapper">
-              <input type="range" id="input-time" min="15" max="135" step="15" value="60">
-            </div>
-          </div>
-
-          <!-- Total Rounds: 1 to 20 step 1, 21=Infinite, default 3 Rounds -->
-          <div class="form-group">
-            <div class="slider-row-label">
-              <label id="lbl-total-rounds" for="input-rounds">Total Rounds</label>
-              <span id="rounds-val" class="slider-val-badge">3 Rounds</span>
-            </div>
-            <div class="range-slider-wrapper">
-              <input type="range" id="input-rounds" min="1" max="21" step="1" value="3">
-            </div>
-          </div>
-
-          <!-- Pass Limit: 0 to 10 step 1, 11=Infinite, default 3 Passes -->
-          <div class="form-group">
-            <div class="slider-row-label">
-              <label id="lbl-pass-limit" for="input-pass-limit">Pass Limit Per Turn</label>
-              <span id="pass-limit-val" class="slider-val-badge">3 Passes</span>
-            </div>
-            <div class="range-slider-wrapper">
-              <input type="range" id="input-pass-limit" min="0" max="11" step="1" value="3">
-            </div>
-          </div>
-
-          <!-- Forbidden Word Penalty: Stepper (0-10, default 1) -->
-          <div class="form-group">
-            <div class="slider-row-label">
-              <label id="lbl-tabu-penalty" for="input-tabu-penalty">Forbidden Word Penalty</label>
-              <span id="tabu-penalty-val" class="slider-val-badge slider-val-danger">-1 Points</span>
-            </div>
-            <div class="stepper-container">
-              <button type="button" id="btn-penalty-minus" class="stepper-btn" title="Decrease penalty points" aria-label="Decrease penalty points">
-                <span class="btn-icon" data-icon="minus"></span>
-              </button>
-              <div class="stepper-input-wrapper">
-                <input type="number" id="input-tabu-penalty" class="stepper-input" min="0" max="10" step="1" value="1" inputmode="numeric">
+          <div id="game-settings-body" class="settings-accordion-body" aria-hidden="true" inert>
+            <div class="settings-accordion-inner">
+              <!-- Turn Duration: 15s to 120s step 15, 135=Infinite, default 60s -->
+              <div class="form-group">
+                <div class="slider-row-label">
+                  <label id="lbl-turn-time" for="input-time">Turn Duration</label>
+                  <span id="time-val" class="slider-val-badge">60 seconds</span>
+                </div>
+                <div class="range-slider-wrapper">
+                  <input type="range" id="input-time" min="15" max="135" step="15" value="60">
+                </div>
               </div>
-              <button type="button" id="btn-penalty-plus" class="stepper-btn" title="Increase penalty points" aria-label="Increase penalty points">
-                <span class="btn-icon" data-icon="plus"></span>
-              </button>
+
+              <!-- Total Rounds: 1 to 20 step 1, 21=Infinite, default 3 Rounds -->
+              <div class="form-group">
+                <div class="slider-row-label">
+                  <label id="lbl-total-rounds" for="input-rounds">Total Rounds</label>
+                  <span id="rounds-val" class="slider-val-badge">3 Rounds</span>
+                </div>
+                <div class="range-slider-wrapper">
+                  <input type="range" id="input-rounds" min="1" max="21" step="1" value="3">
+                </div>
+              </div>
+
+              <!-- Pass Limit: 0 to 10 step 1, 11=Infinite, default 3 Passes -->
+              <div class="form-group">
+                <div class="slider-row-label">
+                  <label id="lbl-pass-limit" for="input-pass-limit">Pass Limit Per Turn</label>
+                  <span id="pass-limit-val" class="slider-val-badge">3 Passes</span>
+                </div>
+                <div class="range-slider-wrapper">
+                  <input type="range" id="input-pass-limit" min="0" max="11" step="1" value="3">
+                </div>
+              </div>
+
+              <!-- Forbidden Word Penalty: Stepper (0-10, default 1) -->
+              <div class="form-group">
+                <div class="slider-row-label">
+                  <label id="lbl-tabu-penalty" for="input-tabu-penalty">Forbidden Word Penalty</label>
+                  <span id="tabu-penalty-val" class="slider-val-badge slider-val-danger">-1 Points</span>
+                </div>
+                <div class="stepper-container">
+                  <button type="button" id="btn-penalty-minus" class="stepper-btn" title="Decrease penalty points" aria-label="Decrease penalty points">
+                    <span class="btn-icon" data-icon="minus"></span>
+                  </button>
+                  <div class="stepper-input-wrapper">
+                    <input type="number" id="input-tabu-penalty" class="stepper-input" min="0" max="10" step="1" value="1" inputmode="numeric">
+                  </div>
+                  <button type="button" id="btn-penalty-plus" class="stepper-btn" title="Increase penalty points" aria-label="Increase penalty points">
+                    <span class="btn-icon" data-icon="plus"></span>
+                  </button>
+                </div>
+              </div>
             </div>
           </div>
         </section>
@@ -253,20 +295,6 @@
             <span id="btn-reset-deck-text">Reset Deck</span>
           </button>
         </div>
-
-        <!-- PWA Install Banner (Shown on supported devices) -->
-        <div id="pwa-install-banner" class="pwa-install-banner hidden">
-          <div class="pwa-banner-content">
-            <div class="pwa-banner-icon" data-icon="download"></div>
-            <div class="pwa-banner-text-col">
-              <span id="pwa-install-title" class="pwa-install-title">Install App on Device</span>
-              <p id="pwa-install-desc" class="pwa-install-desc">Add to home screen for full-screen offline gameplay.</p>
-            </div>
-          </div>
-          <button id="btn-pwa-install" class="btn-pwa-install-action" type="button">
-            <span id="pwa-install-btn-text">Add to Home Screen</span>
-          </button>
-        </div>
       </div>
 
       <button id="btn-start-game" class="btn btn-paper" type="button">
@@ -278,7 +306,7 @@
     <!-- 2. TURN READY SCREEN -->
     <section id="screen-ready" class="screen hidden" aria-labelledby="ready-team-name">
       <div class="ready-header">
-        <span id="ready-round-badge" class="ready-round-badge">Round 1 / 10</span>
+        <span id="ready-round-badge" class="ready-round-badge">Round 1 / 3</span>
         <h2 id="ready-team-name" class="ready-team-title">Team 1</h2>
         <p id="ready-subtitle" class="ready-subtitle">Your turn! The describer should take the device.</p>
       </div>
@@ -309,7 +337,7 @@
 
     <!-- 3. ACTIVE GAMEPLAY SCREEN -->
     <section id="screen-play" class="screen hidden" aria-label="Gameplay">
-      <!-- Compact Top Header Bar -->
+      <!-- Compact Top Header Bar (Fixed 3-slot layout: Team | Pause | Timer OR End Turn) -->
       <header class="play-header-bar">
         <div class="play-team-info">
           <span id="play-team-badge" class="play-team-dot"></span>
@@ -317,18 +345,17 @@
         </div>
 
         <div class="play-controls-group">
-          <!-- End Turn (Shown only in infinite duration mode) -->
-          <button id="btn-finish-turn" class="btn-finish-turn hidden" type="button" title="End Turn">
-            <span class="btn-icon-xs" data-icon="flag"></span>
-            <span id="btn-finish-turn-text">End Turn</span>
-          </button>
-
           <!-- Pause Button -->
           <button id="btn-pause" class="btn-pause-toggle" type="button" title="Pause Game" aria-label="Pause Game">
             <span class="btn-icon-sm" data-icon="pause"></span>
           </button>
 
-          <!-- Pill SVG Timer -->
+          <!-- Right-hand Slot: End Turn (Infinite mode) OR Pill SVG Timer (Timed mode) -->
+          <button id="btn-finish-turn" class="btn-finish-turn hidden" type="button" title="End Turn" aria-label="End Turn">
+            <span class="btn-icon-xs" data-icon="flag"></span>
+            <span id="btn-finish-turn-text">End</span>
+          </button>
+
           <div id="timer-box" class="timer-box-container" aria-live="off">
             <svg class="timer-svg-bg" viewBox="0 0 92 38" aria-hidden="true">
               <rect x="2" y="2" width="88" height="34" rx="11" ry="11" fill="none" class="timer-track" stroke-width="2" />
@@ -383,28 +410,43 @@
       </div>
     </section>
 
-    <!-- 4. TURN SUMMARY SCREEN -->
+    <!-- 4. CLEAN TURN SUMMARY SCREEN (Protected editing via #review-modal) -->
     <section id="screen-summary" class="screen hidden" aria-labelledby="summary-title">
       <header class="summary-header">
         <h2 id="summary-title" class="summary-title">Turn Complete!</h2>
         <p id="summary-team-title" class="summary-team-subtitle">Team 1 Results</p>
       </header>
 
-      <!-- Net Score Card -->
-      <div class="panel summary-net-box">
-        <span id="summary-net-label" class="summary-net-label">Net Points Earned This Turn</span>
-        <p id="summary-net-score" class="summary-net-score-num">+0</p>
-      </div>
+      <div class="summary-overview-stack">
+        <!-- Net Score Card -->
+        <div class="panel summary-net-box">
+          <span id="summary-net-label" class="summary-net-label">Net Points Earned This Turn</span>
+          <p id="summary-net-score" class="summary-net-score-num">+0</p>
+        </div>
 
-      <!-- Interactive Turn History Review -->
-      <div class="panel summary-history-panel">
-        <div class="summary-history-header">
-          <span id="summary-history-title" class="summary-history-title">Played Words:</span>
-          <span id="summary-hint-text" class="summary-hint-text">Tap to review or adjust</span>
+        <!-- Read-only 3-Chip Turn Breakdown -->
+        <div class="summary-breakdown-grid" aria-label="Turn breakdown">
+          <div class="panel summary-breakdown-chip summary-chip-correct">
+            <span id="lbl-summary-correct" class="summary-chip-label">Correct</span>
+            <span id="summary-count-correct" class="summary-chip-val">0</span>
+          </div>
+          <div class="panel summary-breakdown-chip summary-chip-forbidden">
+            <span id="lbl-summary-tabu" class="summary-chip-label">Forbidden</span>
+            <span id="summary-count-tabu" class="summary-chip-val">0</span>
+          </div>
+          <div class="panel summary-breakdown-chip summary-chip-pass">
+            <span id="lbl-summary-pass" class="summary-chip-label">Pass</span>
+            <span id="summary-count-pass" class="summary-chip-val">0</span>
+          </div>
         </div>
-        <div id="summary-history-list" class="summary-history-list">
-          <!-- Populated by summary.ts -->
-        </div>
+
+        <p id="summary-empty-note" class="summary-empty-note hidden">No words were played this turn.</p>
+
+        <!-- Protected Review / Edit Modal Trigger -->
+        <button id="btn-open-review" class="btn btn-ghost summary-review-trigger" type="button">
+          <span class="btn-icon" data-icon="listChecks"></span>
+          <span id="btn-open-review-text">Review / Edit Words (0)</span>
+        </button>
       </div>
 
       <button id="btn-next-turn" class="btn btn-paper" type="button">

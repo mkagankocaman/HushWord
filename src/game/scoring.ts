@@ -1,4 +1,4 @@
-import type { Team, TurnHistoryItem } from '../types';
+import type { ActionType, Team, TurnHistoryItem } from '../types';
 import { gameState } from '../state/gameState';
 
 export interface TurnScoreBreakdown {
@@ -29,6 +29,62 @@ export function calculateTurnBreakdown(
   const netScore = correctCount - tabuCount * safePenalty;
 
   return { correctCount, tabuCount, passCount, netScore };
+}
+
+/**
+ * Pure check for whether any draft word classification differs from the
+ * committed turn history.
+ */
+export function hasDraftChanges(
+  history: readonly TurnHistoryItem[],
+  draftTypes: readonly ActionType[],
+): boolean {
+  const len = Math.min(history.length, draftTypes.length);
+  for (let i = 0; i < len; i++) {
+    if (history[i].type !== draftTypes[i]) return true;
+  }
+  return false;
+}
+
+/**
+ * Pure breakdown calculation using a draft ActionType array without
+ * mutating the committed TurnHistoryItem list.
+ */
+export function calculateDraftBreakdown(
+  history: readonly TurnHistoryItem[],
+  draftTypes: readonly ActionType[],
+  tabuPenalty: number,
+): TurnScoreBreakdown {
+  let correctCount = 0;
+  let tabuCount = 0;
+  let passCount = 0;
+
+  const len = history.length;
+  for (let i = 0; i < len; i++) {
+    const type = draftTypes[i] ?? history[i].type;
+    if (type === 'correct') correctCount++;
+    else if (type === 'tabu') tabuCount++;
+    else passCount++;
+  }
+
+  const safePenalty = Math.max(0, tabuPenalty);
+  const netScore = correctCount - tabuCount * safePenalty;
+
+  return { correctCount, tabuCount, passCount, netScore };
+}
+
+/**
+ * Commits an approved draft ActionType array back into the live turn history.
+ * Should only be called when the user explicitly confirms Save.
+ */
+export function commitDraftHistoryTypes(
+  history: TurnHistoryItem[],
+  draftTypes: readonly ActionType[],
+): void {
+  const len = Math.min(history.length, draftTypes.length);
+  for (let i = 0; i < len; i++) {
+    history[i].type = draftTypes[i];
+  }
 }
 
 /**

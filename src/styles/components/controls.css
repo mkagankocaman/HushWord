@@ -137,6 +137,101 @@
   border-bottom: 1px solid var(--border-subtle);
 }
 
+/* Collapsible Game Settings Accordion */
+.settings-accordion-card {
+  gap: 0;
+}
+
+.settings-accordion-trigger {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  background: transparent;
+  border: none;
+  padding: 2px 0;
+  text-align: left;
+  cursor: pointer;
+  color: var(--text-primary);
+}
+
+.settings-accordion-heading {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  flex: 1;
+}
+
+.section-title-inline {
+  font-size: 10.5px;
+  font-weight: 700;
+  color: var(--text-muted);
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+}
+
+.settings-summary-text {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.settings-accordion-chevron {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  background-color: var(--surface-elevated);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-muted);
+  flex-shrink: 0;
+  transition: transform 0.24s var(--ease-out), color 0.16s ease, border-color 0.16s ease;
+}
+
+.settings-accordion-chevron svg {
+  width: 15px;
+  height: 15px;
+}
+
+.settings-accordion-card.is-open .settings-accordion-chevron {
+  transform: rotate(180deg);
+  color: var(--text-primary);
+  border-color: var(--border-strong);
+}
+
+.settings-accordion-body {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition: grid-template-rows 0.26s var(--ease-out), opacity 0.2s ease;
+}
+
+.settings-accordion-card.is-open .settings-accordion-body {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+
+.settings-accordion-inner {
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  gap: clamp(9px, 1.8dvh, 13px);
+}
+
+.settings-accordion-card.is-open .settings-accordion-inner {
+  margin-top: 11px;
+  padding-top: 11px;
+  border-top: 1px solid var(--border-subtle);
+}
+
 .form-group {
   display: flex;
   flex-direction: column;
@@ -483,86 +578,6 @@ input[type="range"]::-moz-range-thumb {
 .btn-reset-deck.is-reset-done {
   border-color: var(--act-correct-border);
   color: var(--act-correct);
-}
-
-/* PWA Install Banner */
-.pwa-install-banner {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  background-color: var(--surface-elevated);
-  border: 1px solid rgba(216, 162, 82, 0.34);
-  padding: 10px 12px;
-  border-radius: var(--radius-ui);
-  gap: 10px;
-}
-
-.pwa-banner-content {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-width: 0;
-  flex: 1;
-}
-
-.pwa-banner-icon {
-  width: 34px;
-  height: 34px;
-  background-color: var(--accent-soft);
-  border: 1px solid rgba(216, 162, 82, 0.3);
-  border-radius: 9px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--accent);
-  flex-shrink: 0;
-}
-
-.pwa-banner-icon svg {
-  width: 17px;
-  height: 17px;
-}
-
-.pwa-banner-text-col {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-}
-
-.pwa-install-title {
-  font-size: 12px;
-  font-weight: 700;
-  color: var(--text-primary);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.pwa-install-desc {
-  font-size: 10.5px;
-  font-weight: 500;
-  color: var(--text-muted);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.btn-pwa-install-action {
-  background: linear-gradient(180deg, var(--cta) 0%, var(--cta-strong) 100%);
-  border: 1px solid rgba(255, 236, 200, 0.16);
-  color: var(--cta-ink);
-  font-family: var(--font-body);
-  font-size: 11px;
-  font-weight: 700;
-  padding: 7px 11px;
-  border-radius: 9px;
-  cursor: pointer;
-  flex-shrink: 0;
-  transition: transform 0.14s ease, background-color 0.15s ease;
-}
-
-.btn-pwa-install-action:active {
-  transform: scale(0.95);
 }
 
 /* Gameplay Compact Bottom Action Buttons */
