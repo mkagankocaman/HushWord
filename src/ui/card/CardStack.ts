@@ -1,5 +1,6 @@
-import { Undo2, createElement as createLucideElement } from 'lucide';
 import type { Card, SwipeDir } from '../../types';
+import { createIcon } from '../icons';
+import { prefersReducedMotion } from '../motionPrefs';
 import {
   buildSpringKeyframes,
   estimateSpringDurationMs,
@@ -7,14 +8,13 @@ import {
   runWaapi,
 } from './compositorAnim';
 import { EdgeGlow } from './EdgeGlow';
-import { fitCardWord, renderWordTokens } from './fitText';
+import { clearFitTextCache, fitCardWord, renderWordTokens } from './fitText';
 import {
   type RunningAnimation,
   SwipeController,
   type SwipeVisualState,
   animateCardFlyOff,
   onAnimSettled,
-  prefersReducedMotion,
 } from './SwipeController';
 import {
   ADVANCE_CROSSFADE_MS,
@@ -172,6 +172,7 @@ export class CardStack {
     if (typeof document !== 'undefined' && document.fonts?.ready) {
       void document.fonts.ready.then(() => {
         if (!this.destroyed) {
+          clearFitTextCache();
           this.scheduleRefitTopCard();
         }
       });
@@ -760,12 +761,12 @@ export class CardStack {
     undoBtn.setAttribute('title', labels.undoTitle);
     undoBtn.setAttribute('aria-label', labels.undoTitle);
 
-    const undoIcon = createLucideElement(Undo2);
-    undoIcon.setAttribute('class', 'card-undo-icon');
-    undoIcon.setAttribute('width', '15');
-    undoIcon.setAttribute('height', '15');
-    undoIcon.setAttribute('stroke-width', '2.1');
-    undoIcon.setAttribute('aria-hidden', 'true');
+    const undoIcon = createIcon('undo2', {
+      class: 'card-undo-icon',
+      width: 15,
+      height: 15,
+      'stroke-width': 2.1,
+    });
 
     const undoLabel = document.createElement('span');
     undoLabel.className = 'card-undo-label';

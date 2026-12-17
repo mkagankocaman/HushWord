@@ -867,7 +867,7 @@ input[type="range"]::-moz-range-thumb {
   background: linear-gradient(180deg, #2b2018 0%, #1f1711 100%);
   border: 1.5px solid var(--border-strong);
   box-shadow: 0 8px 18px -6px rgba(5, 3, 1, 0.62), 0 1px 0 rgba(243, 234, 216, 0.08) inset;
-  transition: transform 0.14s var(--ease-out), border-color 0.16s ease, background 0.16s ease, box-shadow 0.16s ease;
+  transition: transform 0.14s var(--ease-out), border-color 0.16s ease, background 0.16s ease;
 }
 
 .action-token--tabu .action-token-disc,

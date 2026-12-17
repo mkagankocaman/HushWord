@@ -1,3 +1,4 @@
+import { prefersReducedMotion } from '../motionPrefs';
 import {
   type CompositorAnimHandle,
   buildSpringKeyframes,
@@ -60,14 +61,7 @@ const VELOCITY_WINDOW_MS = 80;
 const STALE_POINTER_MS = 100;
 const SPRING_BACK_CONFIG = { stiffness: 340, damping: 28 } as const;
 
-/** Checks whether the user prefers reduced motion. */
-export function prefersReducedMotion(): boolean {
-  return (
-    typeof window !== 'undefined' &&
-    typeof window.matchMedia === 'function' &&
-    window.matchMedia('(prefers-reduced-motion: reduce)').matches
-  );
-}
+export { prefersReducedMotion };
 
 /**
  * Animates a card flying completely off-screen along its exit vector inside the unclipped

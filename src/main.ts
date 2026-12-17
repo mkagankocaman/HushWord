@@ -45,6 +45,7 @@ import {
 import { initReadyScreen, renderReadyScreen } from './ui/screens/ready';
 import {
   applySetupLanguage,
+  flushSetupFormSave,
   initSetupScreen,
   loadSetupFormFromStorage,
   updateDeckCountUI,
@@ -133,6 +134,9 @@ function exitToSetupMenu(): void {
 async function switchLanguage(lang: Language): Promise<void> {
   if (gameState.currentLanguage === lang) return;
 
+  flushSetupFormSave();
+  flushPlayedCardsSave();
+
   soundManager.init();
   soundManager.playUiTick();
   void haptics.trigger('tick');
@@ -172,12 +176,14 @@ async function bootstrap(): Promise<void> {
   // 3. Preferences store
   preferences.init();
 
-  // 4. Visibility wake-lock auto-pause, debounced deck-save flush & hardware back navigation
+  // 4. Visibility wake-lock auto-pause, debounced storage flushes & hardware back navigation
   window.addEventListener('pagehide', () => {
+    flushSetupFormSave();
     flushPlayedCardsSave();
   });
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'hidden') {
+      flushSetupFormSave();
       flushPlayedCardsSave();
     }
   });

@@ -1,4 +1,3 @@
-import { animate } from 'motion';
 import type { ActionType } from '../../types';
 import { soundManager } from '../../audio/SoundManager';
 import {
@@ -13,7 +12,15 @@ import { getCurrentDescriber } from '../../game/turn';
 import { t } from '../../i18n';
 import { haptics } from '../../platform/haptics';
 import { gameState } from '../../state/gameState';
+import {
+  type CompositorAnimHandle,
+  formatTransform,
+  runFade,
+  runSpring,
+  runWaapi,
+} from '../card/compositorAnim';
 import { createIcon } from '../icons';
+import { prefersReducedMotion } from '../motionPrefs';
 
 export interface SummaryScreenCallbacks {
   onNextTurn: (nextScreen: 'ready' | 'gameover') => void;
@@ -21,12 +28,15 @@ export interface SummaryScreenCallbacks {
 
 let draftTypes: ActionType[] | null = null;
 let isReviewModalOpen = false;
+let activeNetScoreAnim: CompositorAnimHandle | null = null;
+let activeModalAnim: CompositorAnimHandle | null = null;
+let activeSheetAnim: CompositorAnimHandle | null = null;
 
-function prefersReducedMotion(): boolean {
-  return (
-    typeof window !== 'undefined' &&
-    window.matchMedia('(prefers-reduced-motion: reduce)').matches
-  );
+function stopReviewModalAnimations(): void {
+  activeModalAnim?.stop();
+  activeModalAnim = null;
+  activeSheetAnim?.stop();
+  activeSheetAnim = null;
 }
 
 function formatSignedScore(value: number): string {
@@ -43,10 +53,12 @@ function updateSummaryOverview(shouldAnimateNet: boolean): void {
     netScoreEl.classList.toggle('is-negative', netScore < 0);
 
     if (shouldAnimateNet && !prefersReducedMotion()) {
-      animate(
+      activeNetScoreAnim = runSpring(
         netScoreEl,
-        { scale: [1.14, 1] },
-        { type: 'spring', stiffness: 460, damping: 24 },
+        { x: 0, y: 0, rot: 0, scale: 1.14 },
+        { x: 0, y: 0, rot: 0, scale: 1 },
+        { stiffness: 460, damping: 24 },
+        { fill: 'none', cancel: activeNetScoreAnim },
       );
     }
   }
@@ -249,6 +261,7 @@ function openReviewModal(): void {
   renderDraftHistoryList();
   updateDraftHeaderState();
 
+  stopReviewModalAnimations();
   modal.classList.remove('hidden');
 
   if (prefersReducedMotion()) {
@@ -260,12 +273,13 @@ function openReviewModal(): void {
     return;
   }
 
-  animate(modal, { opacity: [0, 1] }, { duration: 0.18, ease: 'easeOut' });
+  activeModalAnim = runFade(modal, 0, 1, 180, 'ease-out');
   if (sheet) {
-    animate(
+    activeSheetAnim = runSpring(
       sheet,
-      { opacity: [0, 1], scale: [0.96, 1], y: [10, 0] },
-      { type: 'spring', stiffness: 380, damping: 30 },
+      { x: 0, y: 10, rot: 0, scale: 0.96, opacity: 0 },
+      { x: 0, y: 0, rot: 0, scale: 1, opacity: 1 },
+      { stiffness: 380, damping: 30 },
     );
   }
 }
@@ -278,28 +292,33 @@ export function closeReviewModal(immediate = false): void {
   if (!modal) return;
   if (!isReviewModalOpen && modal.classList.contains('hidden')) return;
   isReviewModalOpen = false;
+  stopReviewModalAnimations();
 
   if (immediate || prefersReducedMotion()) {
     modal.classList.add('hidden');
     return;
   }
 
-  const fadeControls = animate(modal, { opacity: [1, 0] }, { duration: 0.15, ease: 'easeIn' });
+  const fadeHandle = runFade(modal, 1, 0, 150, 'ease-in');
+  activeModalAnim = fadeHandle;
+
   if (sheet) {
-    animate(sheet, { opacity: [1, 0], scale: [1, 0.97] }, { duration: 0.15, ease: 'easeIn' });
+    activeSheetAnim = runWaapi(
+      sheet,
+      [
+        { transform: formatTransform({ x: 0, y: 0, rot: 0, scale: 1 }), opacity: 1 },
+        { transform: formatTransform({ x: 0, y: 0, rot: 0, scale: 0.97 }), opacity: 0 },
+      ],
+      { duration: 150, easing: 'ease-in', fill: 'forwards' },
+    );
   }
 
-  fadeControls.finished
-    .then(() => {
-      if (!isReviewModalOpen) {
-        modal.classList.add('hidden');
-      }
-    })
-    .catch(() => {
-      if (!isReviewModalOpen) {
-        modal.classList.add('hidden');
-      }
-    });
+  void fadeHandle.finished.then(() => {
+    if (!isReviewModalOpen && activeModalAnim === fadeHandle) {
+      stopReviewModalAnimations();
+      modal.classList.add('hidden');
+    }
+  });
 }
 
 export function isSummaryReviewModalOpen(): boolean {

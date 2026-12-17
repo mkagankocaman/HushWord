@@ -1,11 +1,18 @@
-import { animate } from 'motion';
 import { soundManager } from '../../audio/SoundManager';
 import { getCurrentDescriber } from '../../game/turn';
 import { t } from '../../i18n';
 import { haptics } from '../../platform/haptics';
 import { gameState } from '../../state/gameState';
 import { preferences } from '../../state/preferences';
+import {
+  type CompositorAnimHandle,
+  formatTransform,
+  runFade,
+  runSpring,
+  runWaapi,
+} from '../card/compositorAnim';
 import { mountIcon } from '../icons';
+import { prefersReducedMotion } from '../motionPrefs';
 
 export interface PauseOverlayCallbacks {
   onResume: () => void;
@@ -15,12 +22,14 @@ export interface PauseOverlayCallbacks {
 let isConfirmingExit = false;
 let confirmResetTimer: number | null = null;
 let isOverlayVisible = false;
+let activeOverlayAnim: CompositorAnimHandle | null = null;
+let activeSheetAnim: CompositorAnimHandle | null = null;
 
-function prefersReducedMotion(): boolean {
-  return (
-    typeof window !== 'undefined' &&
-    window.matchMedia('(prefers-reduced-motion: reduce)').matches
-  );
+function stopPauseAnimations(): void {
+  activeOverlayAnim?.stop();
+  activeOverlayAnim = null;
+  activeSheetAnim?.stop();
+  activeSheetAnim = null;
 }
 
 function resetExitConfirmation(): void {
@@ -151,6 +160,7 @@ export function showPauseOverlay(): void {
   resetExitConfirmation();
   updatePauseCardSnapshot();
   syncPauseToggles();
+  stopPauseAnimations();
 
   overlay.classList.remove('hidden');
 
@@ -163,12 +173,13 @@ export function showPauseOverlay(): void {
     return;
   }
 
-  animate(overlay, { opacity: [0, 1] }, { duration: 0.2, ease: 'easeOut' });
+  activeOverlayAnim = runFade(overlay, 0, 1, 200, 'ease-out');
   if (sheet) {
-    animate(
+    activeSheetAnim = runSpring(
       sheet,
-      { opacity: [0, 1], scale: [0.95, 1] },
-      { type: 'spring', stiffness: 420, damping: 30 },
+      { x: 0, y: 0, rot: 0, scale: 0.95, opacity: 0 },
+      { x: 0, y: 0, rot: 0, scale: 1, opacity: 1 },
+      { stiffness: 420, damping: 30 },
     );
   }
 }
@@ -181,23 +192,30 @@ export function hidePauseOverlay(immediate = false): void {
   if (!overlay) return;
   if (!isOverlayVisible && overlay.classList.contains('hidden')) return;
   isOverlayVisible = false;
+  stopPauseAnimations();
 
   if (immediate || prefersReducedMotion()) {
     overlay.classList.add('hidden');
     return;
   }
 
-  const fadeControls = animate(overlay, { opacity: [1, 0] }, { duration: 0.16, ease: 'easeIn' });
+  const fadeHandle = runFade(overlay, 1, 0, 160, 'ease-in');
+  activeOverlayAnim = fadeHandle;
+
   if (sheet) {
-    animate(sheet, { opacity: [1, 0], scale: [1, 0.96] }, { duration: 0.16, ease: 'easeIn' });
+    activeSheetAnim = runWaapi(
+      sheet,
+      [
+        { transform: formatTransform({ x: 0, y: 0, rot: 0, scale: 1 }), opacity: 1 },
+        { transform: formatTransform({ x: 0, y: 0, rot: 0, scale: 0.96 }), opacity: 0 },
+      ],
+      { duration: 160, easing: 'ease-in', fill: 'forwards' },
+    );
   }
 
-  fadeControls.finished.then(() => {
-    if (!isOverlayVisible) {
-      overlay.classList.add('hidden');
-    }
-  }).catch(() => {
-    if (!isOverlayVisible) {
+  void fadeHandle.finished.then(() => {
+    if (!isOverlayVisible && activeOverlayAnim === fadeHandle) {
+      stopPauseAnimations();
       overlay.classList.add('hidden');
     }
   });

@@ -1,3 +1,5 @@
+import { prefersReducedMotion } from './motionPrefs';
+
 /**
  * Pure digit decomposition for the rolling timer display.
  * Clamps negative, NaN, and non-finite inputs safely to [0] and truncates fractions.
@@ -34,14 +36,6 @@ interface ExitingSlot {
 }
 
 const EXIT_CLEANUP_MS = 220;
-
-function prefersReducedMotion(): boolean {
-  return (
-    typeof window !== 'undefined' &&
-    typeof window.matchMedia === 'function' &&
-    window.matchMedia('(prefers-reduced-motion: reduce)').matches
-  );
-}
 
 /**
  * Vertically rolling digit counter built on compositor-only `transform` transitions.

@@ -198,6 +198,42 @@ export function runWaapi(
   };
 }
 
+/**
+ * Runs a single analytically sampled spring animation on `el` via WAAPI.
+ * Optionally cancels a previous handle (`options.cancel`) before starting.
+ */
+export function runSpring(
+  el: HTMLElement,
+  from: TransformState,
+  to: TransformState,
+  config: SpringConfig,
+  options?: { easing?: string; fill?: FillMode; cancel?: CompositorAnimHandle | null },
+): CompositorAnimHandle {
+  options?.cancel?.stop();
+  const keyframes = buildSpringKeyframes(from, to, config);
+  const duration = estimateSpringDurationMs(config);
+  return runWaapi(el, keyframes, {
+    duration,
+    easing: options?.easing ?? 'linear',
+    fill: options?.fill ?? 'forwards',
+  });
+}
+
+/** Runs a single-layer opacity fade on `el` via WAAPI. */
+export function runFade(
+  el: HTMLElement,
+  fromOpacity: number,
+  toOpacity: number,
+  durationMs = 180,
+  easing = 'ease-out',
+): CompositorAnimHandle {
+  return runWaapi(
+    el,
+    [{ opacity: fromOpacity }, { opacity: toOpacity }],
+    { duration: durationMs, easing, fill: 'forwards' },
+  );
+}
+
 /** Combines multiple concurrent WAAPI handles into one unified handle. */
 export function combineHandles(handles: readonly CompositorAnimHandle[]): CompositorAnimHandle {
   return {

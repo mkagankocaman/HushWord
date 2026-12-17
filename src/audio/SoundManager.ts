@@ -29,17 +29,15 @@ interface WebkitAudioWindow extends Window {
   webkitAudioContext?: typeof AudioContext;
 }
 
-const SOUND_IDS: readonly SoundId[] = [
+const TIER_1_SOUNDS: readonly SoundId[] = ['ui', 'tick', 'start'];
+const TIER_2_SOUNDS: readonly SoundId[] = [
   'correct',
   'tabu',
   'pass',
-  'undo',
   'flip',
-  'tick',
-  'timeup',
-  'start',
-  'ui',
+  'undo',
   'nopass',
+  'timeup',
 ];
 
 const MASTER_GAIN_LEVEL = 0.85;
@@ -52,6 +50,7 @@ export class SoundManager {
   private format: AudioFormat;
   private readonly buffers = new Map<SoundId, AudioBuffer>();
   private readonly loading = new Map<SoundId, Promise<void>>();
+  private readonly cueGains = new Map<number, GainNode>();
   private preloadStarted = false;
 
   constructor() {
@@ -211,13 +210,14 @@ export class SoundManager {
   }
 
   private ensureContext(): AudioContext | null {
-    if (this.ctx) return this.ctx;
+    if (this.ctx && this.masterGain) return this.ctx;
     if (typeof window === 'undefined') return null;
 
     const AudioCtx =
       window.AudioContext ?? (window as WebkitAudioWindow).webkitAudioContext;
     if (!AudioCtx) return null;
 
+    this.resetCueGains();
     this.ctx = new AudioCtx();
     this.masterGain = this.ctx.createGain();
     this.masterGain.gain.setValueAtTime(
@@ -228,9 +228,42 @@ export class SoundManager {
     return this.ctx;
   }
 
+  private resetCueGains(): void {
+    for (const node of this.cueGains.values()) {
+      try {
+        node.disconnect();
+      } catch {
+        // Ignore if the previous AudioContext is already closed.
+      }
+    }
+    this.cueGains.clear();
+  }
+
+  private getCueGain(ctx: AudioContext, masterGain: GainNode, gainValue: number): GainNode {
+    let node = this.cueGains.get(gainValue);
+    if (!node) {
+      node = ctx.createGain();
+      node.gain.setValueAtTime(gainValue, ctx.currentTime);
+      node.connect(masterGain);
+      this.cueGains.set(gainValue, node);
+    }
+    return node;
+  }
+
   private preloadAll(): void {
-    for (const id of SOUND_IDS) {
+    // Tier 1: sounds needed immediately for setup UI and 3-2-1 countdown.
+    for (const id of TIER_1_SOUNDS) {
       void this.loadSound(id);
+    }
+    // Tier 2: in-game cues staggered 2 at a time after the gesture frame settles.
+    void this.preloadTier2Chunked();
+  }
+
+  private async preloadTier2Chunked(): Promise<void> {
+    await new Promise<void>((resolve) => setTimeout(resolve, 0));
+    for (let i = 0; i < TIER_2_SOUNDS.length; i += 2) {
+      const chunk = TIER_2_SOUNDS.slice(i, i + 2);
+      await Promise.all(chunk.map((id) => this.loadSound(id)));
     }
   }
 
@@ -322,20 +355,14 @@ export class SoundManager {
 
       const gainValue = options.gain ?? 1;
       if (gainValue !== 1) {
-        const cueGain = ctx.createGain();
-        cueGain.gain.setValueAtTime(gainValue, ctx.currentTime);
+        const cueGain = this.getCueGain(ctx, this.masterGain, gainValue);
         source.connect(cueGain);
-        cueGain.connect(this.masterGain);
-        source.onended = () => {
-          source.disconnect();
-          cueGain.disconnect();
-        };
       } else {
         source.connect(this.masterGain);
-        source.onended = () => {
-          source.disconnect();
-        };
       }
+      source.onended = () => {
+        source.disconnect();
+      };
 
       source.start(0);
     } catch {

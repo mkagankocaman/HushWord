@@ -1,4 +1,3 @@
-import { animate } from 'motion';
 import {
   PLAYERS_PER_TEAM_MAX,
   TEAM_COUNT_MAX,
@@ -14,25 +13,24 @@ import { haptics } from '../../platform/haptics';
 import { createTeam, gameState } from '../../state/gameState';
 import { preferences } from '../../state/preferences';
 import { loadSavedSettings, sanitizePlayerNames, saveSettings } from '../../state/storage';
+import { runWaapi } from '../card/compositorAnim';
 import { createIcon } from '../icons';
+import { prefersReducedMotion } from '../motionPrefs';
 
 export interface SetupScreenCallbacks {
   onLanguageChange: (lang: Language) => Promise<void>;
   onStartGame: () => void;
 }
 
+const SETUP_SAVE_DEBOUNCE_MS = 150;
+
 let resetDeckTimer: number | null = null;
+let setupSaveTimer: ReturnType<typeof setTimeout> | null = null;
+let setupScrollFadeRafId: number | null = null;
 let teamCount = TEAM_COUNT_MIN;
 let teamConfigs: SavedTeamConfig[] = [];
 const expandedTeamIndices = new Set<number>();
 let setupResizeObserver: ResizeObserver | null = null;
-
-function prefersReducedMotion(): boolean {
-  return (
-    typeof window !== 'undefined' &&
-    window.matchMedia('(prefers-reduced-motion: reduce)').matches
-  );
-}
 
 function ensureTeamConfigSlots(): void {
   while (teamConfigs.length < TEAM_COUNT_MAX) {
@@ -119,6 +117,15 @@ function updateSetupScrollFade(): void {
   wrap.classList.toggle('has-more-below', hasMoreBelow);
 }
 
+/** Coalesces multiple scroll/resize/observer triggers into one layout read per frame. */
+function scheduleSetupScrollFade(): void {
+  if (setupScrollFadeRafId !== null) return;
+  setupScrollFadeRafId = window.requestAnimationFrame(() => {
+    setupScrollFadeRafId = null;
+    updateSetupScrollFade();
+  });
+}
+
 function setTabuPenaltyValue(newVal: number, triggerFeedback = false): void {
   const el = document.getElementById('input-tabu-penalty') as HTMLInputElement | null;
   const badge = document.getElementById('tabu-penalty-val');
@@ -150,7 +157,7 @@ function setGameSettingsExpanded(expanded: boolean): void {
     body.toggleAttribute('inert', !expanded);
   }
   updateRoundsPlayerHint();
-  window.requestAnimationFrame(updateSetupScrollFade);
+  scheduleSetupScrollFade();
 }
 
 function persistSetupForm(): void {
@@ -174,6 +181,26 @@ function persistSetupForm(): void {
     tabuPenalty: getTabuPenaltyValue(),
     passLimit: passVal >= 11 ? 'infinity' : passVal,
   });
+}
+
+function schedulePersistSetupForm(): void {
+  if (setupSaveTimer !== null) {
+    clearTimeout(setupSaveTimer);
+  }
+  setupSaveTimer = setTimeout(() => {
+    setupSaveTimer = null;
+    persistSetupForm();
+  }, SETUP_SAVE_DEBOUNCE_MS);
+}
+
+/** Immediately flushes any pending debounced setup form write (or forces a save when `force` is set). */
+export function flushSetupFormSave(force = false): void {
+  if (!force && setupSaveTimer === null) return;
+  if (setupSaveTimer !== null) {
+    clearTimeout(setupSaveTimer);
+    setupSaveTimer = null;
+  }
+  persistSetupForm();
 }
 
 function syncTeamCountButtons(): void {
@@ -232,11 +259,11 @@ function renderTeamCards(focusTarget?: { teamIdx: number; playerIdx: number }): 
     nameInput.addEventListener('click', (e) => e.stopPropagation());
     nameInput.addEventListener('input', () => {
       cfg.name = nameInput.value;
-      persistSetupForm();
+      schedulePersistSetupForm();
     });
     nameInput.addEventListener('change', () => {
       cfg.name = nameInput.value.trim().slice(0, 20);
-      persistSetupForm();
+      flushSetupFormSave(true);
     });
 
     const toggleBtn = document.createElement('button');
@@ -296,7 +323,7 @@ function renderTeamCards(focusTarget?: { teamIdx: number; playerIdx: number }): 
         if (currentIdx >= 0) {
           cfg.players[currentIdx] = input.value;
           syncTeamCardState();
-          persistSetupForm();
+          schedulePersistSetupForm();
         }
       });
 
@@ -316,7 +343,7 @@ function renderTeamCards(focusTarget?: { teamIdx: number; playerIdx: number }): 
           const created = appendPlayerRow(cfg.players.length - 1, true);
           syncTeamCardState();
           created.focus();
-          window.requestAnimationFrame(updateSetupScrollFade);
+          scheduleSetupScrollFade();
         }
       });
 
@@ -331,10 +358,19 @@ function renderTeamCards(focusTarget?: { teamIdx: number; playerIdx: number }): 
         const currentIdx = Array.from(playersList.children).indexOf(row);
         if (currentIdx < 0) return;
         cfg.players.splice(currentIdx, 1);
+        row.remove();
+        // Surgically re-index remaining rows instead of rebuilding all team cards.
+        const remainingInputs = playersList.querySelectorAll<HTMLInputElement>('.player-name-input');
+        remainingInputs.forEach((playerInput, idx) => {
+          const label = t('playerPlaceholder', idx + 1);
+          playerInput.placeholder = label;
+          playerInput.setAttribute('aria-label', label);
+        });
+        syncTeamCardState();
         soundManager.playUiTick();
         void haptics.trigger('tick');
-        persistSetupForm();
-        renderTeamCards();
+        flushSetupFormSave(true);
+        scheduleSetupScrollFade();
       });
 
       row.appendChild(input);
@@ -342,7 +378,14 @@ function renderTeamCards(focusTarget?: { teamIdx: number; playerIdx: number }): 
       playersList.appendChild(row);
 
       if (animateIn && !prefersReducedMotion()) {
-        animate(row, { opacity: [0, 1], y: [-4, 0] }, { duration: 0.16, ease: 'easeOut' });
+        runWaapi(
+          row,
+          [
+            { opacity: 0, transform: 'translate3d(0, -4px, 0)' },
+            { opacity: 1, transform: 'translate3d(0, 0, 0)' },
+          ],
+          { duration: 160, easing: 'ease-out', fill: 'none' },
+        );
       }
 
       return input;
@@ -372,7 +415,7 @@ function renderTeamCards(focusTarget?: { teamIdx: number; playerIdx: number }): 
       const created = appendPlayerRow(cfg.players.length - 1, true);
       syncTeamCardState();
       created.focus();
-      window.requestAnimationFrame(updateSetupScrollFade);
+      scheduleSetupScrollFade();
     });
 
     toggleBtn.addEventListener('click', () => {
@@ -388,7 +431,7 @@ function renderTeamCards(focusTarget?: { teamIdx: number; playerIdx: number }): 
       body.toggleAttribute('inert', !nextOpen);
       soundManager.playUiTick();
       void haptics.trigger('tick');
-      window.requestAnimationFrame(updateSetupScrollFade);
+      scheduleSetupScrollFade();
     });
 
     inner.appendChild(playersList);
@@ -401,7 +444,7 @@ function renderTeamCards(focusTarget?: { teamIdx: number; playerIdx: number }): 
   }
 
   updateRoundsPlayerHint();
-  window.requestAnimationFrame(updateSetupScrollFade);
+  scheduleSetupScrollFade();
 }
 
 export function loadSetupFormFromStorage(lang: Language): void {
@@ -558,19 +601,19 @@ export function initSetupScreen(callbacks: SetupScreenCallbacks): void {
 
   // Track bottom scroll-fade hint without any scrollbar layout shift
   if (setupPanel) {
-    setupPanel.addEventListener('scroll', updateSetupScrollFade, { passive: true });
-    setupPanel.addEventListener('transitionend', updateSetupScrollFade);
+    setupPanel.addEventListener('scroll', scheduleSetupScrollFade, { passive: true });
+    setupPanel.addEventListener('transitionend', scheduleSetupScrollFade);
     if (typeof ResizeObserver !== 'undefined') {
       setupResizeObserver?.disconnect();
       setupResizeObserver = new ResizeObserver(() => {
-        updateSetupScrollFade();
+        scheduleSetupScrollFade();
       });
       setupResizeObserver.observe(setupPanel);
       Array.from(setupPanel.children).forEach((child) => {
         setupResizeObserver?.observe(child);
       });
     }
-    window.addEventListener('resize', updateSetupScrollFade, { passive: true });
+    window.addEventListener('resize', scheduleSetupScrollFade, { passive: true });
   }
 
   // Team count segmented selector (2 / 3 / 4)
@@ -588,7 +631,7 @@ export function initSetupScreen(callbacks: SetupScreenCallbacks): void {
     void haptics.trigger('tick');
     syncTeamCountButtons();
     renderTeamCards();
-    persistSetupForm();
+    flushSetupFormSave(true);
   });
 
   btnToggleSettings?.addEventListener('click', () => {
@@ -600,9 +643,11 @@ export function initSetupScreen(callbacks: SetupScreenCallbacks): void {
 
   // Language switcher
   btnTr?.addEventListener('click', () => {
+    flushSetupFormSave();
     void callbacks.onLanguageChange('tr');
   });
   btnEn?.addEventListener('click', () => {
+    flushSetupFormSave();
     void callbacks.onLanguageChange('en');
   });
 
@@ -739,7 +784,7 @@ export function initSetupScreen(callbacks: SetupScreenCallbacks): void {
     void haptics.trigger('pass');
 
     ensureTeamConfigSlots();
-    persistSetupForm();
+    flushSetupFormSave(true);
 
     gameState.teams = teamConfigs.slice(0, teamCount).map((cfg, idx) => {
       const name = cfg.name.trim().slice(0, 20) || t('teamDefaultName', idx + 1);

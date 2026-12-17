@@ -14,12 +14,12 @@ export interface CountdownCallbacks {
   onComplete: () => void;
 }
 
-let turnTimerId: ReturnType<typeof setInterval> | null = null;
+let turnTimerId: ReturnType<typeof setTimeout> | null = null;
 let countdownTimerId: ReturnType<typeof setInterval> | null = null;
 
-function clearTurnInterval(): void {
+function clearTurnTimeout(): void {
   if (turnTimerId !== null) {
-    clearInterval(turnTimerId);
+    clearTimeout(turnTimerId);
     turnTimerId = null;
   }
 }
@@ -27,7 +27,7 @@ function clearTurnInterval(): void {
 export function stopTurnTimer(
   onStateChange?: TurnTimerCallbacks['onStateChange'],
 ): void {
-  clearTurnInterval();
+  clearTurnTimeout();
   const durationMs =
     gameState.turnDuration === Infinity ? Infinity : gameState.turnDuration * 1000;
   onStateChange?.('stopped', 0, durationMs);
@@ -41,7 +41,7 @@ export function pauseTurnTimer(
   onStateChange?: TurnTimerCallbacks['onStateChange'],
 ): number {
   const wasRunning = turnTimerId !== null;
-  clearTurnInterval();
+  clearTurnTimeout();
 
   if (gameState.turnDuration === Infinity || gameState.remainingMs === Infinity) {
     gameState.remainingMs = Infinity;
@@ -68,7 +68,7 @@ export function stopCountdown(): void {
 }
 
 export function startTurnTimer(callbacks: TurnTimerCallbacks): void {
-  clearTurnInterval();
+  clearTurnTimeout();
 
   if (
     gameState.turnDuration === Infinity ||
@@ -96,7 +96,20 @@ export function startTurnTimer(callbacks: TurnTimerCallbacks): void {
   callbacks.onStateChange?.('running', startRemainingMs, durationMs);
   callbacks.onTick(gameState.timeLeft, gameState.turnDuration, startRemainingMs);
 
-  turnTimerId = setInterval(() => {
+  const scheduleNextTick = (currentRemainingMs: number, currentRemainingSec: number): void => {
+    // Align each wakeup to the next whole-second boundary (+4ms guard) to eliminate 10Hz polling.
+    const delay =
+      currentRemainingSec <= 0
+        ? 0
+        : Math.max(
+            16,
+            Math.min(1000, currentRemainingMs - (currentRemainingSec - 1) * 1000 + 4),
+          );
+    turnTimerId = setTimeout(onTimeout, delay);
+  };
+
+  const onTimeout = (): void => {
+    turnTimerId = null;
     if (gameState.isPaused) return;
 
     const remainingMs = Math.max(0, gameState.turnEndTime - Date.now());
@@ -120,15 +133,22 @@ export function startTurnTimer(callbacks: TurnTimerCallbacks): void {
     }
 
     if (remainingMs <= 0 || gameState.timeLeft <= 0) {
-      clearTurnInterval();
+      clearTurnTimeout();
       gameState.remainingMs = 0;
       gameState.timeLeft = 0;
       callbacks.onStateChange?.('stopped', 0, durationMs);
       soundManager.playTimeUp();
       void haptics.trigger('timeup');
       callbacks.onTimeUp();
+      return;
     }
-  }, 100);
+
+    scheduleNextTick(remainingMs, remaining);
+  };
+
+  if (!gameState.isPaused) {
+    scheduleNextTick(startRemainingMs, gameState.timeLeft);
+  }
 }
 
 /**
