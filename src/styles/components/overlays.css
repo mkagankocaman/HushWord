@@ -26,6 +26,12 @@
   flex-direction: column;
   align-items: center;
   gap: 20px;
+  opacity: 0;
+  transition: opacity 0.22s ease-out;
+}
+
+.splash-inner.is-ready {
+  opacity: 1;
 }
 
 /* Tactile miniature matte sand paper card monogram */
@@ -66,7 +72,6 @@
   font-family: var(--font-display);
   font-size: clamp(22px, 12.5cqi, 62px);
   font-weight: 700;
-  font-variation-settings: "opsz" 72, "SOFT" 40;
   letter-spacing: 0.06em;
   white-space: nowrap;
   line-height: 1;
@@ -103,6 +108,8 @@
     max(24px, env(safe-area-inset-bottom, 24px))
     max(20px, env(safe-area-inset-left, 20px));
   background: radial-gradient(ellipse 85% 65% at 50% 35%, rgba(28, 20, 14, 0.93) 0%, rgba(14, 10, 7, 0.97) 100%);
+  touch-action: none;
+  overscroll-behavior: none;
 }
 
 .countdown-content {
@@ -144,6 +151,8 @@
   line-height: 1;
   color: var(--text-primary);
   font-variant-numeric: tabular-nums;
+  will-change: transform, opacity;
+  backface-visibility: hidden;
 }
 
 .countdown-number-text.is-go {
@@ -167,6 +176,7 @@
     max(20px, env(safe-area-inset-left, 20px));
   background: radial-gradient(ellipse 85% 65% at 50% 35%, rgba(28, 20, 14, 0.95) 0%, rgba(14, 10, 7, 0.97) 100%);
   overflow-y: auto;
+  overscroll-behavior-y: contain;
   -webkit-overflow-scrolling: touch;
 }
 
@@ -552,6 +562,7 @@
 .shuffler-modal-body {
   gap: 10px;
   overflow-y: auto;
+  overscroll-behavior-y: contain;
   -webkit-overflow-scrolling: touch;
 }
 

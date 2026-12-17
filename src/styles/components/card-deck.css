@@ -9,6 +9,8 @@
   min-height: 210px;
   margin: 0 auto 18px;
   isolation: isolate;
+  touch-action: none;
+  overscroll-behavior: none;
   user-select: none;
   -webkit-user-select: none;
 }
@@ -26,6 +28,8 @@
   position: absolute;
   inset: 0;
   z-index: 2;
+  touch-action: none;
+  overscroll-behavior: none;
 }
 
 /* Unclipped body-level fixed layer for cards flying off-screen (just below edge-glow z:45) */

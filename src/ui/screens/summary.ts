@@ -24,6 +24,7 @@ import { prefersReducedMotion } from '../motionPrefs';
 
 export interface SummaryScreenCallbacks {
   onNextTurn: (nextScreen: 'ready' | 'gameover') => void;
+  onHistoryCommitted?: () => void;
 }
 
 let draftTypes: ActionType[] | null = null;
@@ -425,6 +426,7 @@ export function initSummaryScreen(callbacks: SummaryScreenCallbacks): void {
     void haptics.trigger('correct');
     closeReviewModal(false);
     updateSummaryOverview(true);
+    callbacks.onHistoryCommitted?.();
   });
 
   btnNextTurn?.addEventListener('click', () => {

@@ -21,6 +21,13 @@ import { initNavigationManager, pushScreenHistory } from './platform/navigation'
 import { initVisibilityWakeLock, releaseWakeLock } from './platform/wakeLock';
 import { gameState } from './state/gameState';
 import { preferences } from './state/preferences';
+import {
+  type ActiveMatchSnapshot,
+  clearActiveMatchSnapshot,
+  loadActiveMatchSnapshot,
+  restoreActiveMatchIntoState,
+  saveActiveMatchSnapshot,
+} from './state/sessionRecovery';
 import { saveLanguage } from './state/storage';
 import { hydrateIcons } from './ui/icons';
 import { hideCountdownOverlay, runTurnCountdown } from './ui/screens/countdown';
@@ -52,7 +59,12 @@ import {
   loadSetupFormFromStorage,
   updateDeckCountUI,
 } from './ui/screens/setup';
-import { dismissSplash, startSplashProgress } from './ui/screens/splash';
+import {
+  dismissSplash,
+  hideSplashImmediately,
+  revealSplashContent,
+  startSplashProgress,
+} from './ui/screens/splash';
 import {
   applySummaryLanguage,
   closeReviewModal,
@@ -60,6 +72,43 @@ import {
   isSummaryReviewModalOpen,
   renderSummaryScreen,
 } from './ui/screens/summary';
+
+const FONT_WARMUP_TEXT = 'HUSHWORD BAŞLA! 0123456789 ÇĞİÖŞÜ';
+
+function isActiveMatchScreen(screenName: ScreenName): boolean {
+  return screenName === 'ready' || screenName === 'play' || screenName === 'summary';
+}
+
+/**
+ * Concurrently warms both latin and latin-ext subsets of Fraunces and Inter
+ * with a bounded timeout so Splash never stalls if font loading is slow or unsupported.
+ */
+async function warmUpAppFonts(timeoutMs = 250): Promise<void> {
+  const fontSet = typeof document !== 'undefined' ? document.fonts : undefined;
+  if (!fontSet || typeof fontSet.load !== 'function') return;
+
+  const warmupPromise = Promise.allSettled([
+    fontSet.load('700 42px "Fraunces Variable"', FONT_WARMUP_TEXT),
+    fontSet.load('600 16px "Inter Variable"', FONT_WARMUP_TEXT),
+    fontSet.ready,
+  ]);
+
+  let timerId: number | null = null;
+  try {
+    await Promise.race([
+      warmupPromise,
+      new Promise<void>((resolve) => {
+        timerId = window.setTimeout(resolve, timeoutMs);
+      }),
+    ]);
+  } catch {
+    // Ignore font loading errors so startup proceeds cleanly
+  } finally {
+    if (timerId !== null) {
+      window.clearTimeout(timerId);
+    }
+  }
+}
 
 function getScreenElements(): Record<ScreenName, HTMLElement | null> {
   return {
@@ -115,6 +164,12 @@ function showScreen(screenName: ScreenName, pushHistory = true): void {
       el.classList.add('hidden');
     }
   });
+
+  if (isActiveMatchScreen(screenName)) {
+    saveActiveMatchSnapshot(gameState);
+  } else {
+    clearActiveMatchSnapshot();
+  }
 }
 
 function applyAllLanguageUI(): void {
@@ -134,6 +189,7 @@ function exitToSetupMenu(): void {
   resetActiveTurnState();
   resetPlayScreen();
   void releaseWakeLock();
+  clearActiveMatchSnapshot();
   updateDeckCountUI(getRemainingCount());
   showScreen('setup');
 }
@@ -155,11 +211,58 @@ async function switchLanguage(lang: Language): Promise<void> {
   await loadAndInitDeck(lang, false);
 }
 
+async function recoverActiveMatch(snapshot: ActiveMatchSnapshot): Promise<boolean> {
+  void warmUpAppFonts(250);
+
+  gameState.currentLanguage = snapshot.lang;
+  saveLanguage(snapshot.lang);
+  loadSetupFormFromStorage(snapshot.lang);
+  applyAllLanguageUI();
+
+  await loadAndInitDeck(snapshot.lang, false);
+  if (!restoreActiveMatchIntoState(snapshot, gameState.rawCards, gameState)) {
+    return false;
+  }
+
+  if (gameState.currentScreen === 'play') {
+    showScreen('play');
+    preparePlayScreen(gameState.currentCard);
+    updatePlayStatsUI();
+
+    if (gameState.turnDuration !== Infinity) {
+      const durationMs = gameState.turnDuration * 1000;
+      // Prime and immediately pause TimerRing so it renders at the exact frozen progress position
+      updatePlayTimerState('running', gameState.remainingMs, durationMs);
+      updatePlayTimerState('paused', gameState.remainingMs, durationMs);
+    }
+
+    updatePlayPauseIndicator(true, 'manual');
+    showPauseOverlay();
+    updateDeckCountUI(getRemainingCount());
+    return true;
+  }
+
+  if (gameState.currentScreen === 'ready') {
+    renderReadyScreen();
+    showScreen('ready');
+    updateDeckCountUI(getRemainingCount());
+    return true;
+  }
+
+  if (gameState.currentScreen === 'summary') {
+    renderSummaryScreen();
+    showScreen('summary');
+    updateDeckCountUI(getRemainingCount());
+    return true;
+  }
+
+  return false;
+}
+
 async function bootstrap(): Promise<void> {
-  // 1. Hydrate all tree-shaken Lucide icons, clear legacy SW caches, and start splash
+  // 1. Hydrate all tree-shaken Lucide icons and clear legacy SW caches
   hydrateIcons(document);
   cleanupLegacyServiceWorkers();
-  startSplashProgress();
 
   // 2. Unlock Web Audio on first user interaction (Safari / iOS)
   const unlockAudio = (): void => {
@@ -180,18 +283,39 @@ async function bootstrap(): Promise<void> {
     { passive: false },
   );
 
-  // 3. Preferences store
+  // 3. Preferences store & active-match recovery check before showing/animating Splash
   preferences.init();
 
-  // 4. Visibility wake-lock auto-pause, debounced storage flushes & hardware back navigation
+  const recoveredSnapshot = loadActiveMatchSnapshot();
+  if (recoveredSnapshot) {
+    hideSplashImmediately();
+  } else {
+    clearActiveMatchSnapshot();
+    try {
+      await warmUpAppFonts(250);
+    } finally {
+      revealSplashContent();
+      startSplashProgress();
+    }
+  }
+
+  // 4. Visibility wake-lock auto-pause, debounced storage flushes, active-match persistence & back navigation
   window.addEventListener('pagehide', () => {
     flushSetupFormSave();
     flushPlayedCardsSave();
+    saveActiveMatchSnapshot(gameState);
   });
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'hidden') {
       flushSetupFormSave();
       flushPlayedCardsSave();
+      saveActiveMatchSnapshot(gameState);
+    }
+  });
+  window.addEventListener('beforeunload', (event) => {
+    if (isActiveMatchScreen(gameState.currentScreen)) {
+      event.preventDefault();
+      event.returnValue = '';
     }
   });
 
@@ -238,9 +362,11 @@ async function bootstrap(): Promise<void> {
     },
     onCardChange: (card, mode, undoFromDir) => {
       showCardOnPlay(card, mode, undoFromDir);
+      saveActiveMatchSnapshot(gameState);
     },
     onStatsChange: () => {
       updatePlayStatsUI();
+      saveActiveMatchSnapshot(gameState);
     },
     onTimerTick: (timeLeft, duration) => {
       updatePlayTimerUI(timeLeft, duration, true);
@@ -255,6 +381,7 @@ async function bootstrap(): Promise<void> {
       } else {
         hidePauseOverlay(reason === 'none' && gameState.currentScreen !== 'play');
       }
+      saveActiveMatchSnapshot(gameState);
     },
     onTurnEnd: () => {
       flushPlayedCardsSave();
@@ -262,6 +389,7 @@ async function bootstrap(): Promise<void> {
       resetPlayScreen();
       renderSummaryScreen();
       showScreen('summary');
+      saveActiveMatchSnapshot(gameState);
     },
   });
 
@@ -303,6 +431,9 @@ async function bootstrap(): Promise<void> {
         showScreen('ready');
       }
     },
+    onHistoryCommitted: () => {
+      saveActiveMatchSnapshot(gameState);
+    },
   });
 
   initGameOverScreen({
@@ -311,16 +442,22 @@ async function bootstrap(): Promise<void> {
     },
   });
 
-  // 8. Detect initial language, restore saved settings, localize UI & load deck
-  gameState.currentLanguage = detectInitialLanguage();
-  loadSetupFormFromStorage(gameState.currentLanguage);
-  applyAllLanguageUI();
+  // 8. Restore active match on reload or run cold-boot language/settings/deck initialization
+  const recovered = recoveredSnapshot ? await recoverActiveMatch(recoveredSnapshot) : false;
+  if (!recovered) {
+    if (recoveredSnapshot) {
+      clearActiveMatchSnapshot();
+    }
+    gameState.currentLanguage = detectInitialLanguage();
+    loadSetupFormFromStorage(gameState.currentLanguage);
+    applyAllLanguageUI();
 
-  await loadAndInitDeck(gameState.currentLanguage, false);
-  updateDeckCountUI(getRemainingCount());
+    await loadAndInitDeck(gameState.currentLanguage, false);
+    updateDeckCountUI(getRemainingCount());
 
-  // 9. Dismiss splash screen smoothly
-  dismissSplash(850);
+    // 9. Dismiss splash screen smoothly
+    dismissSplash(850);
+  }
 }
 
 if (document.readyState === 'loading') {

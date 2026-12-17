@@ -6,6 +6,38 @@ let splashDismissAnim: CompositorAnimHandle | null = null;
 let splashDismissTimer: number | null = null;
 
 /**
+ * Reveals the splash logo and progress bar once initial fonts are ready.
+ */
+export function revealSplashContent(): void {
+  const splash = document.getElementById('splash-screen');
+  const inner = splash?.querySelector('.splash-inner');
+  inner?.classList.add('is-ready');
+}
+
+/**
+ * Immediately cancels splash animations/timers and hides the splash overlay
+ * (used when recovering directly into an active match on reload).
+ */
+export function hideSplashImmediately(): void {
+  if (splashDismissTimer !== null) {
+    window.clearTimeout(splashDismissTimer);
+    splashDismissTimer = null;
+  }
+
+  splashProgressAnim?.stop();
+  splashProgressAnim = null;
+  splashDismissAnim?.stop();
+  splashDismissAnim = null;
+
+  revealSplashContent();
+
+  const splash = document.getElementById('splash-screen');
+  if (!splash) return;
+  splash.style.pointerEvents = 'none';
+  splash.classList.add('hidden');
+}
+
+/**
  * Animates the splash screen progress bar and smoothly dismisses it once ready.
  */
 export function startSplashProgress(): void {
