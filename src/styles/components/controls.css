@@ -826,99 +826,178 @@ input[type="range"]::-moz-range-thumb {
   color: var(--act-correct);
 }
 
-/* Gameplay Compact Bottom Action Buttons */
+/* Gameplay Tabletop Token Action Dock */
 .btn-action-group {
-  display: grid;
-  grid-template-columns: 1fr 1fr 1fr;
-  gap: clamp(8px, 2.2vw, 10px);
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  gap: clamp(22px, 7.5vw, 40px);
+  padding: 2px 0;
   flex-shrink: 0;
 }
 
-.btn-action {
+.action-token {
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
-  gap: 4px;
-  padding: clamp(9px, 1.8dvh, 12px) 6px;
-  border-radius: var(--radius-ui);
-  border: 1px solid var(--border-subtle);
-  background-color: var(--surface);
-  color: var(--text-primary);
+  justify-content: flex-start;
+  min-width: 48px;
+  min-height: 44px;
+  padding: 0;
+  background: transparent;
+  border: none;
+  border-radius: 12px;
+  color: inherit;
   font-family: var(--font-body);
-  font-size: clamp(10px, 2.7vw, 11.5px);
-  font-weight: 700;
-  letter-spacing: 0.03em;
   cursor: pointer;
-  box-shadow: 0 6px 14px -4px rgba(5, 3, 1, 0.5);
-  transition: transform 0.14s var(--ease-out), background-color 0.16s ease, border-color 0.16s ease, opacity 0.16s ease;
+  touch-action: manipulation;
+  transition: opacity 0.16s ease;
 }
 
-.btn-action:active {
-  transform: scale(0.95);
+.action-token:focus-visible {
+  outline: 2px solid var(--text-primary);
+  outline-offset: 3px;
 }
 
-.btn-action-icon svg {
-  width: 20px;
-  height: 20px;
+.action-token-disc {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: linear-gradient(180deg, #2b2018 0%, #1f1711 100%);
+  border: 1.5px solid var(--border-strong);
+  box-shadow: 0 8px 18px -6px rgba(5, 3, 1, 0.62), 0 1px 0 rgba(243, 234, 216, 0.08) inset;
+  transition: transform 0.14s var(--ease-out), border-color 0.16s ease, background 0.16s ease, box-shadow 0.16s ease;
 }
 
-.btn-action-label {
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  max-width: 100%;
+.action-token--tabu .action-token-disc,
+.action-token--correct .action-token-disc {
+  width: clamp(50px, 13.5vw, 58px);
+  height: clamp(50px, 13.5vw, 58px);
 }
 
-.btn-tabu {
-  background-color: rgba(209, 73, 91, 0.14);
+.action-token--pass .action-token-disc {
+  width: clamp(44px, 11.5vw, 50px);
+  height: clamp(44px, 11.5vw, 50px);
+  margin-top: 4px;
+}
+
+.action-token-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+  transition: color 0.16s ease;
+}
+
+.action-token--tabu .action-token-icon svg,
+.action-token--correct .action-token-icon svg {
+  width: 22px;
+  height: 22px;
+}
+
+.action-token--pass .action-token-icon svg {
+  width: 18px;
+  height: 18px;
+}
+
+.action-token--tabu .action-token-disc {
   border-color: var(--act-forbidden-border);
-  color: #f2bcc4;
 }
 
-.btn-tabu .btn-action-icon {
+.action-token--tabu .action-token-icon {
   color: var(--act-forbidden);
 }
 
-.btn-tabu:hover {
-  background-color: rgba(209, 73, 91, 0.22);
+.action-token--tabu:hover .action-token-disc {
+  background: linear-gradient(180deg, rgba(209, 73, 91, 0.2) 0%, #1f1711 100%);
+  border-color: var(--act-forbidden);
 }
 
-.btn-pass {
-  background-color: rgba(224, 164, 58, 0.13);
+.action-token--pass .action-token-disc {
   border-color: var(--act-pass-border);
-  color: #f3d79e;
 }
 
-.btn-pass .btn-action-icon {
+.action-token--pass .action-token-icon {
   color: var(--act-pass);
 }
 
-.btn-pass:hover {
-  background-color: rgba(224, 164, 58, 0.21);
+.action-token--pass:hover:not(.is-exhausted) .action-token-disc {
+  background: linear-gradient(180deg, rgba(224, 164, 58, 0.18) 0%, #1f1711 100%);
+  border-color: var(--act-pass);
 }
 
-.btn-pass.is-exhausted {
-  opacity: 0.42;
-  background-color: var(--surface-sunken);
-  border-color: var(--border-subtle);
-  color: var(--text-faint);
-}
-
-.btn-pass.is-exhausted .btn-action-icon {
-  color: var(--text-faint);
-}
-
-.btn-correct {
-  background-color: rgba(127, 176, 105, 0.16);
+.action-token--correct .action-token-disc {
   border-color: var(--act-correct-border);
-  color: #d6eccb;
 }
 
-.btn-correct .btn-action-icon {
+.action-token--correct .action-token-icon {
   color: var(--act-correct);
 }
 
-.btn-correct:hover {
-  background-color: rgba(127, 176, 105, 0.25);
+.action-token--correct:hover .action-token-disc {
+  background: linear-gradient(180deg, rgba(127, 176, 105, 0.2) 0%, #1f1711 100%);
+  border-color: var(--act-correct);
+}
+
+.action-token:active .action-token-disc {
+  transform: scale(0.91);
+}
+
+/* Keep pointer events active when exhausted so clicking triggers no-pass nudge */
+.action-token--pass.is-exhausted {
+  opacity: 0.4;
+}
+
+.action-token--pass.is-exhausted .action-token-disc {
+  border-color: var(--border-subtle);
+  background: var(--surface-sunken);
+  box-shadow: none;
+}
+
+.action-token--pass.is-exhausted .action-token-icon {
+  color: var(--text-faint);
+}
+
+.action-token-label {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-muted);
+  margin-top: 6px;
+  line-height: 1.15;
+  white-space: nowrap;
+}
+
+@media (max-height: 660px) {
+  .btn-action-group {
+    gap: clamp(18px, 6.5vw, 32px);
+  }
+
+  .action-token--tabu .action-token-disc,
+  .action-token--correct .action-token-disc {
+    width: 46px;
+    height: 46px;
+  }
+
+  .action-token--pass .action-token-disc {
+    width: 40px;
+    height: 40px;
+    margin-top: 3px;
+  }
+
+  .action-token--tabu .action-token-icon svg,
+  .action-token--correct .action-token-icon svg {
+    width: 20px;
+    height: 20px;
+  }
+
+  .action-token--pass .action-token-icon svg {
+    width: 16px;
+    height: 16px;
+  }
+
+  .action-token-label {
+    font-size: 10.5px;
+    margin-top: 4px;
+  }
 }

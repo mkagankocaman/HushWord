@@ -329,59 +329,63 @@
 
     <!-- 3. ACTIVE GAMEPLAY SCREEN -->
     <section id="screen-play" class="screen hidden" aria-label="Gameplay">
-      <!-- Compact Top Header Bar (Fixed 3-slot layout: Team | Pause | Timer OR End Turn) -->
-      <header class="play-header-bar">
-        <div id="play-team-info" class="play-team-info" data-team="0">
-          <span id="play-team-badge" class="play-team-dot"></span>
-          <div class="play-team-text-col">
-            <span id="play-team-name" class="play-team-name-text truncate">Team 1</span>
-            <span id="play-describer-row" class="play-describer-row hidden">
-              <span class="play-describer-icon" data-icon="mic"></span>
-              <span id="play-describer-name" class="truncate"></span>
-            </span>
+      <!-- Unified Top Console (Header Row + Integrated Turn Stats Strip) -->
+      <header class="play-top-console">
+        <div class="play-header-row">
+          <div id="play-team-info" class="play-team-info" data-team="0">
+            <span id="play-team-badge" class="play-team-dot"></span>
+            <div class="play-team-text-col">
+              <span id="play-team-name" class="play-team-name-text truncate">Team 1</span>
+              <span id="play-describer-row" class="play-describer-row hidden">
+                <span class="play-describer-icon" data-icon="mic"></span>
+                <span id="play-describer-name" class="truncate"></span>
+              </span>
+            </div>
           </div>
-        </div>
 
-        <div class="play-controls-group">
-          <!-- Pause Button -->
-          <button id="btn-pause" class="btn-pause-toggle" type="button" title="Pause Game" aria-label="Pause Game">
-            <span class="btn-icon-sm" data-icon="pause"></span>
-          </button>
+          <div class="play-controls-group">
+            <!-- Pause Button -->
+            <button id="btn-pause" class="btn-pause-toggle" type="button" title="Pause Game" aria-label="Pause Game">
+              <span class="btn-icon-sm" data-icon="pause"></span>
+            </button>
 
-          <!-- Right-hand Slot: End Turn (Infinite mode, 2-tap confirm) OR Pill SVG Timer (Timed mode) -->
-          <button id="btn-finish-turn" class="btn-finish-turn hidden" type="button" title="End Turn" aria-label="End Turn">
-            <span class="btn-icon-xs" data-icon="flag"></span>
-            <span id="btn-finish-turn-text">End</span>
-          </button>
+            <!-- Right-hand Slot: End Turn (Infinite mode, 2-tap confirm) OR Pill SVG Timer (Timed mode) -->
+            <button id="btn-finish-turn" class="btn-finish-turn hidden" type="button" title="End Turn" aria-label="End Turn">
+              <span class="btn-icon-xs" data-icon="flag"></span>
+              <span id="btn-finish-turn-text">End</span>
+            </button>
 
-          <div id="timer-box" class="timer-box-container" aria-live="off">
-            <svg class="timer-svg-bg" viewBox="0 0 92 38" aria-hidden="true">
-              <rect x="2" y="2" width="88" height="34" rx="11" ry="11" fill="none" class="timer-track" stroke-width="2" />
-              <rect id="timer-border" x="2" y="2" width="88" height="34" rx="11" ry="11" fill="none" class="timer-rect" stroke-width="2.2" stroke-linecap="round" />
-            </svg>
-            <div class="timer-content-row">
-              <span id="timer-icon" class="timer-icon-wrap" data-icon="clock"></span>
-              <span id="play-timer" class="timer-text-num">60</span>
+            <div id="timer-box" class="timer-box-container" aria-live="off">
+              <svg class="timer-svg-bg" viewBox="0 0 92 38" aria-hidden="true">
+                <rect x="2" y="2" width="88" height="34" rx="11" ry="11" fill="none" class="timer-track" stroke-width="2" />
+                <rect id="timer-border" x="2" y="2" width="88" height="34" rx="11" ry="11" fill="none" class="timer-rect" stroke-width="2.2" stroke-linecap="round" />
+              </svg>
+              <div class="timer-content-row">
+                <span id="timer-icon" class="timer-icon-wrap" data-icon="clock"></span>
+                <span id="play-timer" class="timer-text-num">60</span>
+              </div>
             </div>
           </div>
         </div>
-      </header>
 
-      <!-- Compact Live Turn Stats Row -->
-      <div class="turn-stats-grid" aria-label="Turn statistics">
-        <div class="stat-chip stat-chip-correct">
-          <span id="lbl-stat-correct" class="stat-chip-label">Correct</span>
-          <span id="stat-correct" class="stat-chip-val">0</span>
+        <div class="turn-stats-strip" role="group" aria-label="Turn statistics">
+          <div class="stat-cell stat-cell-correct">
+            <span class="stat-dot" aria-hidden="true"></span>
+            <span id="lbl-stat-correct" class="stat-cell-label">Correct</span>
+            <span id="stat-correct" class="stat-cell-val">0</span>
+          </div>
+          <div class="stat-cell stat-cell-forbidden">
+            <span class="stat-dot" aria-hidden="true"></span>
+            <span id="lbl-stat-tabu" class="stat-cell-label">Forbidden</span>
+            <span id="stat-tabu" class="stat-cell-val">0</span>
+          </div>
+          <div class="stat-cell stat-cell-pass">
+            <span class="stat-dot" aria-hidden="true"></span>
+            <span id="lbl-stat-pass" class="stat-cell-label">Passes Left</span>
+            <span id="stat-pass" class="stat-cell-val">3</span>
+          </div>
         </div>
-        <div class="stat-chip stat-chip-forbidden">
-          <span id="lbl-stat-tabu" class="stat-chip-label">Forbidden</span>
-          <span id="stat-tabu" class="stat-chip-val">0</span>
-        </div>
-        <div class="stat-chip stat-chip-pass">
-          <span id="lbl-stat-pass" class="stat-chip-label">Passes Left</span>
-          <span id="stat-pass" class="stat-chip-val">3</span>
-        </div>
-      </div>
+      </header>
 
       <!-- PHYSICAL CARD DECK STAGE (CardStack mounts inside) -->
       <div id="card-container" class="card-main-container"></div>
@@ -389,21 +393,27 @@
       <!-- Subtle Swipe / Tap Hint -->
       <div id="play-swipe-hint" class="play-swipe-hint" aria-hidden="true">Swipe or tap</div>
 
-      <!-- COMPACT BOTTOM ACTION BUTTONS (Same fling animation as swipe) -->
+      <!-- CIRCULAR TABLETOP TOKEN ACTION BUTTONS (Same fling animation as swipe) -->
       <div class="btn-action-group">
-        <button id="btn-tabu" class="btn-action btn-tabu" type="button" aria-label="Forbidden">
-          <span class="btn-action-icon" data-icon="xCircle"></span>
-          <span id="label-tabu-btn" class="btn-action-label">FORBIDDEN (-1)</span>
+        <button id="btn-tabu" class="action-token action-token--tabu" type="button">
+          <span class="action-token-disc">
+            <span class="action-token-icon" data-icon="x"></span>
+          </span>
+          <span id="label-tabu-btn" class="action-token-label">Forbidden -1</span>
         </button>
 
-        <button id="btn-pass" class="btn-action btn-pass" type="button" aria-label="Pass">
-          <span class="btn-action-icon" data-icon="skipForward"></span>
-          <span id="label-pass-btn" class="btn-action-label">PASS (3)</span>
+        <button id="btn-pass" class="action-token action-token--pass" type="button">
+          <span class="action-token-disc">
+            <span class="action-token-icon" data-icon="skipForward"></span>
+          </span>
+          <span id="label-pass-btn" class="action-token-label">Pass 3</span>
         </button>
 
-        <button id="btn-correct" class="btn-action btn-correct" type="button" aria-label="Correct">
-          <span class="btn-action-icon" data-icon="check"></span>
-          <span id="label-correct-btn" class="btn-action-label">CORRECT (+1)</span>
+        <button id="btn-correct" class="action-token action-token--correct" type="button">
+          <span class="action-token-disc">
+            <span class="action-token-icon" data-icon="check"></span>
+          </span>
+          <span id="label-correct-btn" class="action-token-label">Correct +1</span>
         </button>
       </div>
     </section>

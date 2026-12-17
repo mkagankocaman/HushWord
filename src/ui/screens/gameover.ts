@@ -87,10 +87,24 @@ export function renderGameOverScreen(): void {
     card.className = `gameover-score-card${entry.isWinner ? ' is-winner' : ''}`;
     card.dataset.team = String(entry.teamIndex);
 
-    const row = document.createElement('div');
-    row.className = 'gameover-score-row';
+    const hasPlayers = entry.team.players.length > 0;
+    const bodyId = `gameover-players-${entry.teamIndex}`;
 
-    const nameWrap = document.createElement('div');
+    let row: HTMLButtonElement | HTMLDivElement;
+    if (hasPlayers) {
+      const triggerBtn = document.createElement('button');
+      triggerBtn.type = 'button';
+      triggerBtn.className = 'gameover-score-row gameover-score-trigger';
+      triggerBtn.setAttribute('aria-expanded', 'false');
+      triggerBtn.setAttribute('aria-controls', bodyId);
+      row = triggerBtn;
+    } else {
+      const staticRow = document.createElement('div');
+      staticRow.className = 'gameover-score-row';
+      row = staticRow;
+    }
+
+    const nameWrap = document.createElement('span');
     nameWrap.className = 'gameover-team-wrap';
 
     const rankEl = document.createElement('span');
@@ -106,9 +120,23 @@ export function renderGameOverScreen(): void {
 
     nameWrap.appendChild(rankEl);
     nameWrap.appendChild(dot);
-    nameWrap.appendChild(nameEl);
 
-    const scoreRight = document.createElement('div');
+    if (hasPlayers) {
+      const teamText = document.createElement('span');
+      teamText.className = 'gameover-team-text';
+
+      const subtitle = document.createElement('span');
+      subtitle.className = 'gameover-players-subtitle';
+      subtitle.textContent = t('playersBadge', entry.team.players.length);
+
+      teamText.appendChild(nameEl);
+      teamText.appendChild(subtitle);
+      nameWrap.appendChild(teamText);
+    } else {
+      nameWrap.appendChild(nameEl);
+    }
+
+    const scoreRight = document.createElement('span');
     scoreRight.className = 'gameover-score-right';
 
     const scoreEl = document.createElement('span');
@@ -116,33 +144,23 @@ export function renderGameOverScreen(): void {
     scoreEl.textContent = `${entry.team.score} ${t('pointsSuffix')}`;
     scoreRight.appendChild(scoreEl);
 
+    if (hasPlayers) {
+      const chevron = document.createElement('span');
+      chevron.className = 'gameover-players-chevron';
+      chevron.appendChild(createIcon('chevronDown'));
+      scoreRight.appendChild(chevron);
+    }
+
     row.appendChild(nameWrap);
     row.appendChild(scoreRight);
     card.appendChild(row);
 
-    if (entry.team.players.length > 0) {
-      const bodyId = `gameover-players-${entry.teamIndex}`;
-
-      const toggleBtn = document.createElement('button');
-      toggleBtn.type = 'button';
-      toggleBtn.className = 'gameover-players-toggle';
-      toggleBtn.setAttribute('aria-expanded', 'false');
-      toggleBtn.setAttribute('aria-controls', bodyId);
-
-      const toggleLabel = document.createElement('span');
-      toggleLabel.textContent = `${t('playerStatsTitle')} (${entry.team.players.length})`;
-
-      const chevron = document.createElement('span');
-      chevron.className = 'gameover-players-chevron';
-      chevron.appendChild(createIcon('chevronDown'));
-
-      toggleBtn.appendChild(toggleLabel);
-      toggleBtn.appendChild(chevron);
-
+    if (hasPlayers) {
       const body = document.createElement('div');
       body.id = bodyId;
       body.className = 'gameover-players-body';
       body.setAttribute('aria-hidden', 'true');
+      body.setAttribute('inert', '');
 
       const inner = document.createElement('div');
       inner.className = 'gameover-players-inner';
@@ -184,15 +202,15 @@ export function renderGameOverScreen(): void {
 
       body.appendChild(inner);
 
-      toggleBtn.addEventListener('click', () => {
+      row.addEventListener('click', () => {
         const expanded = card.classList.toggle('is-expanded');
-        toggleBtn.setAttribute('aria-expanded', String(expanded));
+        row.setAttribute('aria-expanded', String(expanded));
         body.setAttribute('aria-hidden', String(!expanded));
+        body.toggleAttribute('inert', !expanded);
         soundManager.playUiTick();
         void haptics.trigger('tick');
       });
 
-      card.appendChild(toggleBtn);
       card.appendChild(body);
     }
 
