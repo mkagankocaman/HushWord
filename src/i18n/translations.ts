@@ -11,6 +11,13 @@ export interface TranslationDict {
   playersBadge: (n: number) => string;
   noPlayersLabel: string;
   removePlayerLabel: string;
+  shuffleTeamsBtn: string;
+  shufflerModalTitle: string;
+  shufflerInputLabel: string;
+  shufflerInputPlaceholder: string;
+  shufflerPreviewSummary: (players: number, teams: number, breakdown: string) => string;
+  shufflerEmptyHint: string;
+  shufflerApplyBtn: string;
   gameSettings: string;
   turnDurationLabel: string;
   secondsUnit: string;
@@ -58,6 +65,8 @@ export interface TranslationDict {
   getReadyTitle: (team: string) => string;
   getReadyDescriber: (describer: string) => string;
   describerLabel: string;
+  describerPickerTitle: string;
+  changeDescriberTooltip: string;
   countdownStart: string;
 
   // Play Screen & Swipe Stamps
@@ -133,6 +142,14 @@ export const TRANSLATIONS: Record<Language, TranslationDict> = {
     playersBadge: (n: number) => `${n} oyuncu`,
     noPlayersLabel: 'Oyuncu yok',
     removePlayerLabel: 'Oyuncuyu sil',
+    shuffleTeamsBtn: 'Dağıt',
+    shufflerModalTitle: 'Takımları Rastgele Dağıt',
+    shufflerInputLabel: 'Oyuncu İsimleri (her satıra veya virgülle)',
+    shufflerInputPlaceholder: 'Can\nDeniz\nBora\nMert...',
+    shufflerPreviewSummary: (players: number, teams: number, breakdown: string) =>
+      `${players} oyuncu · ${teams} takıma (${breakdown})`,
+    shufflerEmptyHint: 'Dağıtmak için en az 1 oyuncu adı yazın',
+    shufflerApplyBtn: 'Takımlara Dağıt',
     gameSettings: 'OYUN AYARLARI',
     turnDurationLabel: 'Tur Süresi',
     secondsUnit: 'saniye',
@@ -183,6 +200,8 @@ export const TRANSLATIONS: Record<Language, TranslationDict> = {
     getReadyTitle: (team: string) => `${team} Hazırlan!`,
     getReadyDescriber: (describer: string) => `Anlatıcı: ${describer}`,
     describerLabel: 'Anlatıcı',
+    describerPickerTitle: 'Bu tur kim anlatsın? (Bu turda anlatmayanlar)',
+    changeDescriberTooltip: 'Anlatıcıyı değiştir',
     countdownStart: 'BAŞLA!',
 
     // Play Screen & Swipe Stamps
@@ -255,6 +274,14 @@ export const TRANSLATIONS: Record<Language, TranslationDict> = {
     playersBadge: (n: number) => (n === 1 ? '1 player' : `${n} players`),
     noPlayersLabel: 'No players',
     removePlayerLabel: 'Remove player',
+    shuffleTeamsBtn: 'Shuffle',
+    shufflerModalTitle: 'Randomize Teams',
+    shufflerInputLabel: 'Player Names (one per line or comma-separated)',
+    shufflerInputPlaceholder: 'Alex\nJordan\nSam\nTaylor...',
+    shufflerPreviewSummary: (players: number, teams: number, breakdown: string) =>
+      `${players} players · ${teams} teams (${breakdown})`,
+    shufflerEmptyHint: 'Enter at least 1 player name to shuffle',
+    shufflerApplyBtn: 'Assign to Teams',
     gameSettings: 'GAME SETTINGS',
     turnDurationLabel: 'Turn Duration',
     secondsUnit: 'seconds',
@@ -305,6 +332,8 @@ export const TRANSLATIONS: Record<Language, TranslationDict> = {
     getReadyTitle: (team: string) => `${team} Get Ready!`,
     getReadyDescriber: (describer: string) => `Describer: ${describer}`,
     describerLabel: 'Describer',
+    describerPickerTitle: 'Pick describer (not yet described this cycle)',
+    changeDescriberTooltip: 'Change describer',
     countdownStart: 'GO!',
 
     // Play Screen & Swipe Stamps

@@ -162,6 +162,9 @@ export function renderGameOverScreen(): void {
       body.setAttribute('aria-hidden', 'true');
       body.setAttribute('inert', '');
 
+      const clip = document.createElement('div');
+      clip.className = 'gameover-players-clip';
+
       const inner = document.createElement('div');
       inner.className = 'gameover-players-inner';
 
@@ -200,7 +203,8 @@ export function renderGameOverScreen(): void {
         inner.appendChild(pRow);
       });
 
-      body.appendChild(inner);
+      clip.appendChild(inner);
+      body.appendChild(clip);
 
       row.addEventListener('click', () => {
         const expanded = card.classList.toggle('is-expanded');

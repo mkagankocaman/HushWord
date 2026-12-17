@@ -210,26 +210,46 @@
 .settings-accordion-body {
   display: grid;
   grid-template-rows: 0fr;
-  opacity: 0;
-  transition: grid-template-rows 0.26s var(--ease-out), opacity 0.2s ease;
+  visibility: hidden;
+  transition:
+    grid-template-rows 0.24s cubic-bezier(0.22, 1, 0.36, 1),
+    visibility 0s linear 0.24s;
 }
 
 .settings-accordion-card.is-open .settings-accordion-body {
   grid-template-rows: 1fr;
-  opacity: 1;
+  visibility: visible;
+  transition:
+    grid-template-rows 0.24s cubic-bezier(0.22, 1, 0.36, 1),
+    visibility 0s linear 0s;
+}
+
+/* BFC clipping layer prevents child margins from leaking out at 0fr */
+.settings-accordion-clip {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
 }
 
 .settings-accordion-inner {
-  overflow: hidden;
-  display: flex;
-  flex-direction: column;
-  gap: clamp(9px, 1.8dvh, 13px);
-}
-
-.settings-accordion-card.is-open .settings-accordion-inner {
   margin-top: 11px;
   padding-top: 11px;
   border-top: 1px solid var(--border-subtle);
+  display: flex;
+  flex-direction: column;
+  gap: clamp(9px, 1.8dvh, 13px);
+  opacity: 0;
+  transform: translate3d(0, -4px, 0);
+  transition:
+    opacity 0.18s ease,
+    transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.settings-accordion-card.is-open .settings-accordion-inner {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+  transition-delay: 0.04s, 0s;
 }
 
 .form-group {
@@ -243,7 +263,8 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  flex-wrap: wrap;
+  gap: 6px 8px;
   padding-bottom: 6px;
   border-bottom: 1px solid var(--border-subtle);
 }
@@ -252,6 +273,41 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
+  margin-right: auto;
+}
+
+.btn-shuffle-teams {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 28px;
+  padding: 0 9px;
+  border-radius: 8px;
+  background-color: var(--surface-elevated);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-primary);
+  font-family: var(--font-body);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  flex-shrink: 0;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, transform 0.1s ease;
+}
+
+.btn-shuffle-teams .btn-icon-xs {
+  color: var(--accent);
+}
+
+.btn-shuffle-teams:hover {
+  background-color: #362920;
+  border-color: var(--border-strong);
+}
+
+.btn-shuffle-teams:active {
+  transform: scale(0.95);
 }
 
 .teams-title-icon {
@@ -413,26 +469,45 @@
 .team-card-body {
   display: grid;
   grid-template-rows: 0fr;
-  opacity: 0;
-  transition: grid-template-rows 0.24s var(--ease-out), opacity 0.18s ease;
+  visibility: hidden;
+  transition:
+    grid-template-rows 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+    visibility 0s linear 0.22s;
 }
 
 .team-card.is-open .team-card-body {
   grid-template-rows: 1fr;
-  opacity: 1;
+  visibility: visible;
+  transition:
+    grid-template-rows 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+    visibility 0s linear 0s;
+}
+
+.team-card-clip {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
 }
 
 .team-card-inner {
-  overflow: hidden;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.team-card.is-open .team-card-inner {
   margin-top: 8px;
   padding-top: 8px;
   border-top: 1px solid var(--border-subtle);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  opacity: 0;
+  transform: translate3d(0, -4px, 0);
+  transition:
+    opacity 0.16s ease,
+    transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.team-card.is-open .team-card-inner {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+  transition-delay: 0.03s, 0s;
 }
 
 .team-players-list {
@@ -999,5 +1074,19 @@ input[type="range"]::-moz-range-thumb {
   .action-token-label {
     font-size: 10.5px;
     margin-top: 4px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .settings-accordion-body,
+  .settings-accordion-inner,
+  .team-card-body,
+  .team-card-inner {
+    transition-delay: 0s !important;
+  }
+
+  .settings-accordion-inner,
+  .team-card-inner {
+    transform: none;
   }
 }

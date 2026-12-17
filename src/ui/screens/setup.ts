@@ -8,12 +8,23 @@ import {
 import { soundManager } from '../../audio/SoundManager';
 import { initDeckPool } from '../../deck/deckManager';
 import { computeMatchTurnSummary } from '../../game/scoring';
+import {
+  computeTeamSplitCounts,
+  distributePlayersRandomly,
+  parsePlayerNamesInput,
+} from '../../game/teamShuffler';
 import { isDefaultTeamName, t } from '../../i18n';
 import { haptics } from '../../platform/haptics';
 import { createTeam, gameState } from '../../state/gameState';
 import { preferences } from '../../state/preferences';
 import { loadSavedSettings, sanitizePlayerNames, saveSettings } from '../../state/storage';
-import { runWaapi } from '../card/compositorAnim';
+import {
+  type CompositorAnimHandle,
+  formatTransform,
+  runFade,
+  runSpring,
+  runWaapi,
+} from '../card/compositorAnim';
 import { createIcon } from '../icons';
 import { prefersReducedMotion } from '../motionPrefs';
 
@@ -31,6 +42,134 @@ let teamCount = TEAM_COUNT_MIN;
 let teamConfigs: SavedTeamConfig[] = [];
 const expandedTeamIndices = new Set<number>();
 let setupResizeObserver: ResizeObserver | null = null;
+let shufflerModalOpen = false;
+let activeShufflerModalAnim: CompositorAnimHandle | null = null;
+let activeShufflerSheetAnim: CompositorAnimHandle | null = null;
+
+function stopShufflerModalAnimations(): void {
+  activeShufflerModalAnim?.stop();
+  activeShufflerModalAnim = null;
+  activeShufflerSheetAnim?.stop();
+  activeShufflerSheetAnim = null;
+}
+
+function updateShufflerPreview(): void {
+  const input = document.getElementById('shuffler-names-input') as HTMLTextAreaElement | null;
+  const previewBar = document.getElementById('shuffler-preview-bar');
+  const applyBtn = document.getElementById('btn-shuffler-apply') as HTMLButtonElement | null;
+
+  const maxPlayers = teamCount * PLAYERS_PER_TEAM_MAX;
+  const names = parsePlayerNamesInput(input?.value ?? '', maxPlayers);
+
+  if (previewBar) {
+    if (names.length === 0) {
+      previewBar.textContent = t('shufflerEmptyHint');
+      previewBar.classList.add('is-empty');
+    } else {
+      const counts = computeTeamSplitCounts(names.length, teamCount);
+      previewBar.textContent = t('shufflerPreviewSummary', names.length, teamCount, counts.join(' / '));
+      previewBar.classList.remove('is-empty');
+    }
+  }
+
+  if (applyBtn) {
+    applyBtn.disabled = names.length === 0;
+  }
+}
+
+function openShufflerModal(): void {
+  const modal = document.getElementById('shuffler-modal');
+  const sheet = document.getElementById('shuffler-modal-sheet');
+  const namesInput = document.getElementById('shuffler-names-input') as HTMLTextAreaElement | null;
+  if (!modal) return;
+
+  ensureTeamConfigSlots();
+  const existingNames: string[] = [];
+  for (let i = 0; i < teamCount; i++) {
+    for (const rawName of teamConfigs[i].players) {
+      const trimmed = rawName.trim();
+      if (trimmed) existingNames.push(trimmed);
+    }
+  }
+  if (namesInput) {
+    namesInput.value = existingNames.join('\n');
+  }
+
+  shufflerModalOpen = true;
+  updateShufflerPreview();
+
+  stopShufflerModalAnimations();
+  modal.classList.remove('hidden');
+
+  if (namesInput && typeof namesInput.focus === 'function') {
+    if (typeof window !== 'undefined' && typeof window.requestAnimationFrame === 'function') {
+      window.requestAnimationFrame(() => namesInput.focus());
+    } else {
+      namesInput.focus();
+    }
+  }
+
+  if (prefersReducedMotion()) {
+    modal.style.opacity = '1';
+    if (sheet) {
+      sheet.style.opacity = '1';
+      sheet.style.transform = 'none';
+    }
+    return;
+  }
+
+  activeShufflerModalAnim = runFade(modal, 0, 1, 180, 'ease-out');
+  if (sheet) {
+    activeShufflerSheetAnim = runSpring(
+      sheet,
+      { x: 0, y: 10, rot: 0, scale: 0.96, opacity: 0 },
+      { x: 0, y: 0, rot: 0, scale: 1, opacity: 1 },
+      { stiffness: 380, damping: 30 },
+    );
+  }
+}
+
+export function closeShufflerModal(immediate = false): void {
+  const modal = document.getElementById('shuffler-modal');
+  const sheet = document.getElementById('shuffler-modal-sheet');
+  if (!modal) {
+    shufflerModalOpen = false;
+    return;
+  }
+  if (!shufflerModalOpen && modal.classList.contains('hidden')) return;
+  shufflerModalOpen = false;
+  stopShufflerModalAnimations();
+
+  if (immediate || prefersReducedMotion()) {
+    modal.classList.add('hidden');
+    return;
+  }
+
+  const fadeHandle = runFade(modal, 1, 0, 150, 'ease-in');
+  activeShufflerModalAnim = fadeHandle;
+
+  if (sheet) {
+    activeShufflerSheetAnim = runWaapi(
+      sheet,
+      [
+        { transform: formatTransform({ x: 0, y: 0, rot: 0, scale: 1 }), opacity: 1 },
+        { transform: formatTransform({ x: 0, y: 0, rot: 0, scale: 0.97 }), opacity: 0 },
+      ],
+      { duration: 150, easing: 'ease-in', fill: 'forwards' },
+    );
+  }
+
+  void fadeHandle.finished.then(() => {
+    if (!shufflerModalOpen && activeShufflerModalAnim === fadeHandle) {
+      stopShufflerModalAnimations();
+      modal.classList.add('hidden');
+    }
+  });
+}
+
+export function isShufflerModalOpen(): boolean {
+  return shufflerModalOpen;
+}
 
 function ensureTeamConfigSlots(): void {
   while (teamConfigs.length < TEAM_COUNT_MAX) {
@@ -293,6 +432,9 @@ function renderTeamCards(focusTarget?: { teamIdx: number; playerIdx: number }): 
     body.setAttribute('aria-hidden', String(!isOpen));
     body.toggleAttribute('inert', !isOpen);
 
+    const clip = document.createElement('div');
+    clip.className = 'team-card-clip';
+
     const inner = document.createElement('div');
     inner.className = 'team-card-inner';
 
@@ -436,7 +578,8 @@ function renderTeamCards(focusTarget?: { teamIdx: number; playerIdx: number }): 
 
     inner.appendChild(playersList);
     inner.appendChild(addBtn);
-    body.appendChild(inner);
+    clip.appendChild(inner);
+    body.appendChild(clip);
 
     card.appendChild(header);
     card.appendChild(body);
@@ -467,10 +610,23 @@ export function loadSetupFormFromStorage(lang: Language): void {
   if (inputPass) inputPass.value = String(saved.passSliderValue);
   setTabuPenaltyValue(saved.tabuPenalty, false);
 
+  const btnShufflerClose = document.getElementById('btn-shuffler-close');
+  if (btnShufflerClose) {
+    btnShufflerClose.setAttribute('aria-label', t('reviewCancelBtn'));
+  }
+
+  const shufflerInput = document.getElementById('shuffler-names-input') as HTMLTextAreaElement | null;
+  if (shufflerInput) {
+    shufflerInput.placeholder = t('shufflerInputPlaceholder');
+  }
+
   syncTeamCountButtons();
   renderTeamCards();
   updateSettingsSummary();
   updateRoundsPlayerHint();
+  if (shufflerModalOpen) {
+    updateShufflerPreview();
+  }
 }
 
 export function updateDeckCountUI(remaining: number): void {
@@ -509,6 +665,11 @@ export function applySetupLanguage(): void {
     'btn-start-game-text': t('startGameBtn'),
     'lbl-sound-toggle': t('soundEffectsLabel'),
     'lbl-haptics-toggle': t('hapticsLabel'),
+    'btn-open-shuffler-text': t('shuffleTeamsBtn'),
+    'shuffler-modal-title': t('shufflerModalTitle'),
+    'lbl-shuffler-input': t('shufflerInputLabel'),
+    'btn-shuffler-cancel': t('reviewCancelBtn'),
+    'btn-shuffler-apply': t('shufflerApplyBtn'),
   };
 
   Object.entries(textMap).forEach(([id, text]) => {
@@ -568,10 +729,23 @@ export function applySetupLanguage(): void {
     }
   }
 
+  const btnShufflerClose = document.getElementById('btn-shuffler-close');
+  if (btnShufflerClose) {
+    btnShufflerClose.setAttribute('aria-label', t('reviewCancelBtn'));
+  }
+
+  const shufflerInput = document.getElementById('shuffler-names-input') as HTMLTextAreaElement | null;
+  if (shufflerInput) {
+    shufflerInput.placeholder = t('shufflerInputPlaceholder');
+  }
+
   syncTeamCountButtons();
   renderTeamCards();
   updateSettingsSummary();
   updateRoundsPlayerHint();
+  if (shufflerModalOpen) {
+    updateShufflerPreview();
+  }
 }
 
 export function initSetupScreen(callbacks: SetupScreenCallbacks): void {
@@ -593,6 +767,12 @@ export function initSetupScreen(callbacks: SetupScreenCallbacks): void {
   const btnResetDeck = document.getElementById('btn-reset-deck');
   const btnResetDeckText = document.getElementById('btn-reset-deck-text');
   const btnStartGame = document.getElementById('btn-start-game');
+  const btnOpenShuffler = document.getElementById('btn-open-shuffler');
+  const shufflerModal = document.getElementById('shuffler-modal');
+  const btnShufflerClose = document.getElementById('btn-shuffler-close');
+  const btnShufflerCancel = document.getElementById('btn-shuffler-cancel');
+  const btnShufflerApply = document.getElementById('btn-shuffler-apply');
+  const shufflerNamesInput = document.getElementById('shuffler-names-input') as HTMLTextAreaElement | null;
   const soundSwitch = document.getElementById('toggle-sound-setup') as HTMLInputElement | null;
   const hapticsSwitch = document.getElementById('toggle-haptics-setup') as HTMLInputElement | null;
 
@@ -631,7 +811,70 @@ export function initSetupScreen(callbacks: SetupScreenCallbacks): void {
     void haptics.trigger('tick');
     syncTeamCountButtons();
     renderTeamCards();
+    if (shufflerModalOpen) {
+      updateShufflerPreview();
+    }
     flushSetupFormSave(true);
+  });
+
+  // Random team shuffler modal
+  btnOpenShuffler?.addEventListener('click', () => {
+    soundManager.playUiTick();
+    void haptics.trigger('tick');
+    openShufflerModal();
+  });
+
+  const dismissShuffler = (): void => {
+    soundManager.playUiTick();
+    void haptics.trigger('tick');
+    closeShufflerModal(false);
+  };
+
+  btnShufflerClose?.addEventListener('click', dismissShuffler);
+  btnShufflerCancel?.addEventListener('click', dismissShuffler);
+
+  shufflerModal?.addEventListener('click', (event) => {
+    if (event.target === shufflerModal) {
+      dismissShuffler();
+    }
+  });
+
+  window.addEventListener('keydown', (event: KeyboardEvent) => {
+    if (event.key === 'Escape' && shufflerModalOpen) {
+      event.preventDefault();
+      dismissShuffler();
+    }
+  });
+
+  shufflerNamesInput?.addEventListener('input', () => {
+    updateShufflerPreview();
+  });
+
+  btnShufflerApply?.addEventListener('click', () => {
+    const names = parsePlayerNamesInput(
+      shufflerNamesInput?.value ?? '',
+      teamCount * PLAYERS_PER_TEAM_MAX,
+    );
+    if (names.length === 0) return;
+
+    ensureTeamConfigSlots();
+    const distributed = distributePlayersRandomly(names, teamCount);
+    for (let i = 0; i < teamCount; i++) {
+      const assigned = distributed[i] ?? [];
+      teamConfigs[i].players = assigned;
+      if (assigned.length > 0) {
+        expandedTeamIndices.add(i);
+      } else {
+        expandedTeamIndices.delete(i);
+      }
+    }
+
+    renderTeamCards();
+    updateRoundsPlayerHint();
+    flushSetupFormSave(true);
+    soundManager.playUiTick();
+    void haptics.trigger('pass');
+    closeShufflerModal(false);
   });
 
   btnToggleSettings?.addEventListener('click', () => {

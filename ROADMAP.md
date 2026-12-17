@@ -86,6 +86,36 @@ This document outlines the completed milestones and planned future stages for **
 
 ---
 
+## HushWord v2.5 — Unified Play Console, Circular Tokens & Clickable Game Over Cards [Completed]
+
+- **Goal:** Simplify the active gameplay HUD, match tactile tabletop token controls, and make end-of-game player statistics easier to inspect.
+- **Completed Features:**
+  - **Unified Play Top Console:** Consolidated the play header and live turn stats into a single `.play-top-console` strip with mixed-case action labels (`Doğru +1` / `Correct +1`).
+  - **Circular Tabletop Token Controls:** Replaced rectangular action bars with circular `.action-token` discs aligned to the swipe directions.
+  - **Full-Area Clickable Game Over Score Cards:** Converted multi-player team cards on Game Over into full-area `<button>` triggers for expanding per-player statistics.
+
+---
+
+## HushWord v2.6 — Native WAAPI Engine, Font Subsetting & Core Runtime Optimizations [Completed]
+
+- **Goal:** Eliminate the external `motion` runtime dependency, cut font/JS bundle weight, remove costly backdrop-filter readbacks, and optimize timer, word-fit, audio, and setup persistence paths.
+- **Completed Features:**
+  - **Zero Animation Library Overhead (`motionPrefs.ts`, `compositorAnim.ts`):** Migrated all remaining screen/modal transitions (`splash`, `countdown`, `pause`, `summary`, `setup`) to native GPU-composited WAAPI (`runSpring`, `runFade`), reducing main JS size by ~40% (`-76.8 KB`).
+  - **TR/EN Font Subsetting (`src/styles/fonts.css`):** Subsetted Fraunces Variable and Inter Variable to `latin` + `latin-ext` `.woff2` files while retaining full Turkish glyph coverage (`ÇçĞğİıÖöŞşÜü`).
+  - **GPU Overlays & Core Runtime Efficiency:** Replaced full-screen `backdrop-filter` blurs with `#17110d`-matched radial gradients, switched `timer.ts` to boundary-aligned `setTimeout`, added LRU caching + ratio estimation to `fitText.ts`, added tiered audio preload + `GainNode` pooling in `SoundManager.ts`, and added debounced setup saves + surgical player-row removal.
+
+---
+
+## HushWord v2.7 — Zero-Jump Collapsible Accordions, Team Shuffler & Cyclic Describer Picker [Completed]
+
+- **Goal:** Eliminate layout jumps in collapsible menus, speed up multi-player setup with balanced random team distribution, and let teams pick the upcoming describer fairly within each cycle.
+- **Completed Features:**
+  - **Zero-Jump Grid Accordions:** Upgraded all 4 collapsible menus (Game Settings, Team Cards, Review Word Accordions, and Game Over Player Stats) to CSS Grid `0fr ↔ 1fr` with `*-clip` (`min-height: 0; overflow: hidden`) and static inner spacing.
+  - **Random Team Shuffler (`teamShuffler.ts`, `#shuffler-modal`):** Added a Setup modal accepting newline/comma/semicolon-delimited player lists with live split previews and unbiased Fisher-Yates shuffling across players and team slots.
+  - **Cyclic Describer Picker (`scoring.ts`, `turn.ts`, `ready.ts`):** Added a Ready-screen picker showing only teammates who have not yet described in the current cycle (`stats.turns === minTurns`), keeping rotation fair across manual overrides.
+
+---
+
 ## Stage 8: Categories & Custom Deck Selection [Planned]
 
 - **Goal:** Let groups tailor game nights to their favorite topics and create their own house decks.
@@ -96,9 +126,19 @@ This document outlines the completed milestones and planned future stages for **
 
 ---
 
-## Stage 9: Sudden Death & Extended Match Analytics [Planned]
+## Stage 9: Target Score Mode, Sudden Death & Extended Match Analytics [Planned]
 
-- **Goal:** Expand replayability for competitive game nights.
+- **Goal:** Expand win conditions and post-match insights for competitive game nights.
 - **Planned Features:**
-  - **Sudden Death Mode:** Single-card tie-breaker round when teams finish level.
+  - **Target Score Mode ("First to X Points Wins"):** Optional win condition where the first team to reach a configured target score (e.g., 30 / 50 / 75 points) claims victory once the current round concludes cleanly.
+  - **Sudden Death Mode:** Single-card or rapid tie-breaker round when teams finish level.
   - **Extended Match Analytics:** Average guesses per turn, pass rate, and fastest rounds.
+
+---
+
+## Stage 10: Quick Rule Presets (Classic / Blitz / Hardcore) & Interactive "How to Play" Guide [Planned]
+
+- **Goal:** Lower setup friction for first-time players and switch between party paces in one tap.
+- **Planned Features:**
+  - **Quick Rule Presets:** One-tap Setup profiles (**Classic**: 60s / 3 Passes / -1 Penalty, **Blitz**: 30s / 2 Passes / -1 Penalty, **Hardcore**: 45s / 0 Passes / -2 Penalty) alongside custom slider overrides.
+  - **Interactive "How to Play" Guide:** Concise, swipeable in-app reference sheet accessible from Setup covering swipe gestures, forbidden clues, pass limits, and cyclic describer rotation.

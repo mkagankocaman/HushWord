@@ -4,7 +4,11 @@ import { drawNextCard, markCardAsPlayed, returnCardToDeck, unmarkCardAsPlayed } 
 import { haptics } from '../platform/haptics';
 import { releaseWakeLock, requestWakeLock } from '../platform/wakeLock';
 import { gameState } from '../state/gameState';
-import { recalculateActiveTeamScore } from './scoring';
+import {
+  findNextEligibleDescriberIdx,
+  getEligibleDescriberIndices,
+  recalculateActiveTeamScore,
+} from './scoring';
 import { pauseTurnTimer, startTurnTimer, stopCountdown, stopTurnTimer } from './timer';
 
 export interface TurnCallbacks {
@@ -53,7 +57,7 @@ export function canInteractWithTurn(): boolean {
 /**
  * Returns the active/upcoming describer for the given team (defaults to currentTeamIndex).
  * During active play & turn summary, returns the locked `turnDescriberIdx` player;
- * during ready/countdown, previews `nextDescriberIdx % players.length`.
+ * during ready/countdown, previews the next eligible describer starting at `nextDescriberIdx`.
  * Returns `null` if the team has 0 players.
  */
 export function getCurrentDescriber(teamIndex = gameState.currentTeamIndex): Player | null {
@@ -64,7 +68,29 @@ export function getCurrentDescriber(teamIndex = gameState.currentTeamIndex): Pla
     return team.players[gameState.turnDescriberIdx % team.players.length] ?? null;
   }
 
-  return team.players[team.nextDescriberIdx % team.players.length] ?? null;
+  const eligibleIdx = findNextEligibleDescriberIdx(team, team.nextDescriberIdx);
+  return team.players[eligibleIdx] ?? null;
+}
+
+/**
+ * Selects an eligible upcoming describer before a turn begins (`turnDescriberIdx === null`).
+ * Returns `true` if updated, `false` if mid-turn or `playerIdx` is invalid/ineligible.
+ */
+export function selectUpcomingDescriber(
+  playerIdx: number,
+  teamIndex = gameState.currentTeamIndex,
+): boolean {
+  if (gameState.turnDescriberIdx !== null) return false;
+  const team = gameState.teams[teamIndex];
+  if (!team || team.players.length === 0) return false;
+  if (!Number.isInteger(playerIdx) || playerIdx < 0 || playerIdx >= team.players.length) {
+    return false;
+  }
+  if (!getEligibleDescriberIndices(team).includes(playerIdx)) {
+    return false;
+  }
+  team.nextDescriberIdx = playerIdx;
+  return true;
 }
 
 export function resetActiveTurnState(): void {
@@ -110,10 +136,13 @@ export function startTurn(): Card | null {
   gameState.lastTickedSecond = gameState.timeLeft;
 
   const activeTeam = gameState.teams[gameState.currentTeamIndex];
-  gameState.turnDescriberIdx =
-    activeTeam && activeTeam.players.length > 0
-      ? activeTeam.nextDescriberIdx % activeTeam.players.length
-      : null;
+  if (activeTeam && activeTeam.players.length > 0) {
+    const eligibleIdx = findNextEligibleDescriberIdx(activeTeam, activeTeam.nextDescriberIdx);
+    activeTeam.nextDescriberIdx = eligibleIdx;
+    gameState.turnDescriberIdx = eligibleIdx;
+  } else {
+    gameState.turnDescriberIdx = null;
+  }
 
   const firstCard = drawNextCard();
 

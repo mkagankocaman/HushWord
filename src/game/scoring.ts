@@ -295,6 +295,57 @@ export function recalculateActiveTeamScore(): number {
 }
 
 /**
+ * Returns the 0-based indices of all players on `team` who have taken the
+ * fewest turns so far (`player.stats.turns === minTurns`), ensuring nobody
+ * describes twice in a cycle before every teammate has described once.
+ */
+export function getEligibleDescriberIndices(team: Team): number[] {
+  if (team.players.length === 0) return [];
+
+  let minTurns = Infinity;
+  for (const player of team.players) {
+    if (player.stats.turns < minTurns) {
+      minTurns = player.stats.turns;
+    }
+  }
+
+  const eligible: number[] = [];
+  for (let i = 0; i < team.players.length; i++) {
+    if (team.players[i].stats.turns === minTurns) {
+      eligible.push(i);
+    }
+  }
+  return eligible;
+}
+
+/**
+ * Starting at `startFromIdx` (wrapped modulo `team.players.length`), scans
+ * circularly for the first player whose `stats.turns === minTurns`.
+ */
+export function findNextEligibleDescriberIdx(team: Team, startFromIdx: number): number {
+  const len = team.players.length;
+  if (len === 0) return 0;
+
+  let minTurns = Infinity;
+  for (const player of team.players) {
+    if (player.stats.turns < minTurns) {
+      minTurns = player.stats.turns;
+    }
+  }
+
+  const safeStart = Number.isFinite(startFromIdx) ? Math.floor(startFromIdx) : 0;
+  const normalizedStart = ((safeStart % len) + len) % len;
+
+  for (let offset = 0; offset < len; offset++) {
+    const idx = (normalizedStart + offset) % len;
+    if (team.players[idx].stats.turns === minTurns) {
+      return idx;
+    }
+  }
+  return 0;
+}
+
+/**
  * Finalizes active describer stats, rotates the active team's describer cursor,
  * advances turn ownership across N teams (incrementing `currentRound` on wrap),
  * and indicates whether the game moves to `'ready'` or `'gameover'`.
@@ -306,7 +357,10 @@ export function advanceToNextTurn(): 'ready' | 'gameover' {
     if (describer) {
       applyTurnToPlayerStats(describer, gameState.turnHistory);
     }
-    activeTeam.nextDescriberIdx = (activeTeam.nextDescriberIdx + 1) % activeTeam.players.length;
+    activeTeam.nextDescriberIdx = findNextEligibleDescriberIdx(
+      activeTeam,
+      activeTeam.nextDescriberIdx + 1,
+    );
   }
   gameState.turnDescriberIdx = null;
 

@@ -543,3 +543,68 @@
   padding: 11px 12px;
   font-size: 13.5px;
 }
+
+/* 6. TEAM SHUFFLER MODAL (Shares .review-modal dark radial overlay & sheet) */
+.shuffler-modal-sheet {
+  max-width: 400px;
+}
+
+.shuffler-modal-body {
+  gap: 10px;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.shuffler-input-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-muted);
+  line-height: 1.35;
+}
+
+.shuffler-names-input {
+  width: 100%;
+  min-height: 126px;
+  max-height: 220px;
+  resize: vertical;
+  background-color: var(--surface-sunken);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  padding: 10px 12px;
+  font-family: var(--font-body);
+  font-size: 13.5px;
+  font-weight: 500;
+  line-height: 1.5;
+  color: var(--text-primary);
+  user-select: text;
+  -webkit-user-select: text;
+  transition: border-color 0.16s ease, background-color 0.16s ease;
+}
+
+.shuffler-names-input::placeholder {
+  color: var(--text-faint);
+}
+
+.shuffler-names-input:focus {
+  outline: none;
+  background-color: var(--table-900);
+  border-color: var(--cta);
+}
+
+.shuffler-names-input:focus-visible {
+  outline: 2px solid var(--text-primary);
+  outline-offset: 2px;
+}
+
+.shuffler-preview-bar {
+  justify-content: flex-start;
+  font-size: 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-primary);
+  line-height: 1.35;
+}
+
+.shuffler-preview-bar.is-empty {
+  color: var(--text-muted);
+}

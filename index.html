@@ -139,6 +139,31 @@
     </div>
   </div>
 
+  <!-- TEAM SHUFFLER MODAL (body-level, randomizes player names across active teams) -->
+  <div id="shuffler-modal" class="review-modal shuffler-modal hidden" role="dialog" aria-modal="true" aria-labelledby="shuffler-modal-title">
+    <div id="shuffler-modal-sheet" class="review-modal-sheet shuffler-modal-sheet">
+      <header class="review-modal-header">
+        <div class="review-modal-title-row">
+          <h3 id="shuffler-modal-title" class="review-modal-title">Randomize Teams</h3>
+          <button id="btn-shuffler-close" class="review-modal-close" type="button" aria-label="Cancel">
+            <span class="btn-icon-sm" data-icon="x"></span>
+          </button>
+        </div>
+      </header>
+
+      <div class="review-modal-body shuffler-modal-body">
+        <label id="lbl-shuffler-input" class="shuffler-input-label" for="shuffler-names-input">Player Names (one per line or comma-separated)</label>
+        <textarea id="shuffler-names-input" class="shuffler-names-input" rows="5"></textarea>
+        <div id="shuffler-preview-bar" class="review-draft-score-bar shuffler-preview-bar"></div>
+      </div>
+
+      <footer class="review-modal-footer">
+        <button id="btn-shuffler-cancel" class="btn btn-ghost review-footer-btn" type="button">Cancel</button>
+        <button id="btn-shuffler-apply" class="btn btn-paper review-footer-btn" type="button" disabled>Assign to Teams</button>
+      </footer>
+    </div>
+  </div>
+
   <!-- MAIN APPLICATION CONTAINER -->
   <div id="app">
 
@@ -169,6 +194,10 @@
                 <span class="teams-title-icon" data-icon="users"></span>
                 <span id="lbl-teams-title" class="section-title-inline">TEAMS</span>
               </div>
+              <button id="btn-open-shuffler" class="btn-shuffle-teams" type="button">
+                <span class="btn-icon-xs" data-icon="shuffle"></span>
+                <span id="btn-open-shuffler-text">Dağıt</span>
+              </button>
               <div class="team-count-control">
                 <span id="lbl-team-count" class="team-count-label">Teams</span>
                 <div id="team-count-group" class="team-count-segmented" role="group" aria-label="Team count">
@@ -201,57 +230,59 @@
             </button>
 
             <div id="game-settings-body" class="settings-accordion-body" aria-hidden="true" inert>
-              <div class="settings-accordion-inner">
-                <!-- Turn Duration: 15s to 120s step 15, 135=Infinite, default 60s -->
-                <div class="form-group">
-                  <div class="slider-row-label">
-                    <label id="lbl-turn-time" for="input-time">Turn Duration</label>
-                    <span id="time-val" class="slider-val-badge">60 seconds</span>
-                  </div>
-                  <div class="range-slider-wrapper">
-                    <input type="range" id="input-time" min="15" max="135" step="15" value="60">
-                  </div>
-                </div>
-
-                <!-- Total Rounds: 1 to 20 step 1, 21=Infinite, default 3 Rounds -->
-                <div class="form-group">
-                  <div class="slider-row-label">
-                    <label id="lbl-total-rounds" for="input-rounds">Total Rounds</label>
-                    <span id="rounds-val" class="slider-val-badge">3 Rounds</span>
-                  </div>
-                  <div class="range-slider-wrapper">
-                    <input type="range" id="input-rounds" min="1" max="21" step="1" value="3">
-                  </div>
-                  <p id="rounds-player-hint" class="rounds-player-hint hidden" aria-live="polite"></p>
-                </div>
-
-                <!-- Pass Limit: 0 to 10 step 1, 11=Infinite, default 3 Passes -->
-                <div class="form-group">
-                  <div class="slider-row-label">
-                    <label id="lbl-pass-limit" for="input-pass-limit">Pass Limit Per Turn</label>
-                    <span id="pass-limit-val" class="slider-val-badge">3 Passes</span>
-                  </div>
-                  <div class="range-slider-wrapper">
-                    <input type="range" id="input-pass-limit" min="0" max="11" step="1" value="3">
-                  </div>
-                </div>
-
-                <!-- Forbidden Word Penalty: Stepper (0-10, default 1) -->
-                <div class="form-group">
-                  <div class="slider-row-label">
-                    <label id="lbl-tabu-penalty" for="input-tabu-penalty">Forbidden Word Penalty</label>
-                    <span id="tabu-penalty-val" class="slider-val-badge slider-val-danger">-1 Points</span>
-                  </div>
-                  <div class="stepper-container">
-                    <button type="button" id="btn-penalty-minus" class="stepper-btn" title="Decrease penalty points" aria-label="Decrease penalty points">
-                      <span class="btn-icon" data-icon="minus"></span>
-                    </button>
-                    <div class="stepper-input-wrapper">
-                      <input type="number" id="input-tabu-penalty" class="stepper-input" min="0" max="10" step="1" value="1" inputmode="numeric">
+              <div class="settings-accordion-clip">
+                <div class="settings-accordion-inner">
+                  <!-- Turn Duration: 15s to 120s step 15, 135=Infinite, default 60s -->
+                  <div class="form-group">
+                    <div class="slider-row-label">
+                      <label id="lbl-turn-time" for="input-time">Turn Duration</label>
+                      <span id="time-val" class="slider-val-badge">60 seconds</span>
                     </div>
-                    <button type="button" id="btn-penalty-plus" class="stepper-btn" title="Increase penalty points" aria-label="Increase penalty points">
-                      <span class="btn-icon" data-icon="plus"></span>
-                    </button>
+                    <div class="range-slider-wrapper">
+                      <input type="range" id="input-time" min="15" max="135" step="15" value="60">
+                    </div>
+                  </div>
+
+                  <!-- Total Rounds: 1 to 20 step 1, 21=Infinite, default 3 Rounds -->
+                  <div class="form-group">
+                    <div class="slider-row-label">
+                      <label id="lbl-total-rounds" for="input-rounds">Total Rounds</label>
+                      <span id="rounds-val" class="slider-val-badge">3 Rounds</span>
+                    </div>
+                    <div class="range-slider-wrapper">
+                      <input type="range" id="input-rounds" min="1" max="21" step="1" value="3">
+                    </div>
+                    <p id="rounds-player-hint" class="rounds-player-hint hidden" aria-live="polite"></p>
+                  </div>
+
+                  <!-- Pass Limit: 0 to 10 step 1, 11=Infinite, default 3 Passes -->
+                  <div class="form-group">
+                    <div class="slider-row-label">
+                      <label id="lbl-pass-limit" for="input-pass-limit">Pass Limit Per Turn</label>
+                      <span id="pass-limit-val" class="slider-val-badge">3 Passes</span>
+                    </div>
+                    <div class="range-slider-wrapper">
+                      <input type="range" id="input-pass-limit" min="0" max="11" step="1" value="3">
+                    </div>
+                  </div>
+
+                  <!-- Forbidden Word Penalty: Stepper (0-10, default 1) -->
+                  <div class="form-group">
+                    <div class="slider-row-label">
+                      <label id="lbl-tabu-penalty" for="input-tabu-penalty">Forbidden Word Penalty</label>
+                      <span id="tabu-penalty-val" class="slider-val-badge slider-val-danger">-1 Points</span>
+                    </div>
+                    <div class="stepper-container">
+                      <button type="button" id="btn-penalty-minus" class="stepper-btn" title="Decrease penalty points" aria-label="Decrease penalty points">
+                        <span class="btn-icon" data-icon="minus"></span>
+                      </button>
+                      <div class="stepper-input-wrapper">
+                        <input type="number" id="input-tabu-penalty" class="stepper-input" min="0" max="10" step="1" value="1" inputmode="numeric">
+                      </div>
+                      <button type="button" id="btn-penalty-plus" class="stepper-btn" title="Increase penalty points" aria-label="Increase penalty points">
+                        <span class="btn-icon" data-icon="plus"></span>
+                      </button>
+                    </div>
                   </div>
                 </div>
               </div>
@@ -309,9 +340,16 @@
       <div class="ready-header">
         <span id="ready-round-badge" class="ready-round-badge">Round 1 / 3</span>
         <h2 id="ready-team-name" class="ready-team-title" data-team="0">Team 1</h2>
-        <div id="ready-describer-badge" class="ready-describer-badge hidden">
-          <span class="btn-icon-xs" data-icon="mic"></span>
-          <span id="ready-describer-text"></span>
+        <div class="ready-describer-wrap">
+          <button type="button" id="ready-describer-badge" class="ready-describer-badge hidden">
+            <span class="btn-icon-xs" data-icon="mic"></span>
+            <span id="ready-describer-text"></span>
+            <span id="ready-describer-chevron" class="ready-describer-chevron hidden" data-icon="chevronDown"></span>
+          </button>
+          <div id="describer-picker-menu" class="describer-picker-menu hidden" role="listbox" aria-label="Pick describer">
+            <div id="describer-picker-title" class="describer-picker-header"></div>
+            <div id="describer-picker-list" class="describer-picker-list"></div>
+          </div>
         </div>
         <p id="ready-subtitle" class="ready-subtitle">Your turn! The describer should take the device.</p>
       </div>

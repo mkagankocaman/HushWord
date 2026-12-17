@@ -219,9 +219,15 @@ function renderDraftHistoryList(): void {
     row.appendChild(btnGroup);
     cardContainer.appendChild(row);
 
-    // Accordion body revealing 5 forbidden words
+    // Accordion body revealing 5 forbidden words (Grid 0fr -> 1fr with BFC clip wrapper)
     const accordion = document.createElement('div');
     accordion.className = 'history-accordion';
+
+    const clip = document.createElement('div');
+    clip.className = 'history-accordion-clip';
+
+    const inner = document.createElement('div');
+    inner.className = 'history-accordion-inner';
 
     const label = document.createElement('div');
     label.className = 'accordion-label';
@@ -239,8 +245,10 @@ function renderDraftHistoryList(): void {
       });
     }
 
-    accordion.appendChild(label);
-    accordion.appendChild(tagsGrid);
+    inner.appendChild(label);
+    inner.appendChild(tagsGrid);
+    clip.appendChild(inner);
+    accordion.appendChild(clip);
     cardContainer.appendChild(accordion);
 
     historyContainer.appendChild(cardContainer);

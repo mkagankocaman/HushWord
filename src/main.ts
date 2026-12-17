@@ -42,11 +42,13 @@ import {
   updatePlayTimerState,
   updatePlayTimerUI,
 } from './ui/screens/play';
-import { initReadyScreen, renderReadyScreen } from './ui/screens/ready';
+import { applyReadyLanguage, initReadyScreen, renderReadyScreen } from './ui/screens/ready';
 import {
   applySetupLanguage,
+  closeShufflerModal,
   flushSetupFormSave,
   initSetupScreen,
+  isShufflerModalOpen,
   loadSetupFormFromStorage,
   updateDeckCountUI,
 } from './ui/screens/setup';
@@ -91,6 +93,9 @@ function cleanupLegacyServiceWorkers(): void {
 }
 
 function showScreen(screenName: ScreenName, pushHistory = true): void {
+  if (screenName !== 'setup') {
+    closeShufflerModal(true);
+  }
   gameState.currentScreen = screenName;
 
   if (pushHistory) {
@@ -115,12 +120,14 @@ function showScreen(screenName: ScreenName, pushHistory = true): void {
 function applyAllLanguageUI(): void {
   document.documentElement.lang = gameState.currentLanguage;
   applySetupLanguage();
+  applyReadyLanguage();
   applyPlayLanguage();
   applyPauseLanguage();
   applySummaryLanguage();
 }
 
 function exitToSetupMenu(): void {
+  closeShufflerModal(true);
   closeReviewModal(true);
   hideCountdownOverlay();
   hidePauseOverlay(true);
@@ -204,6 +211,11 @@ async function bootstrap(): Promise<void> {
       pushScreenHistory('play');
     },
     onBackToSetup: () => {
+      if (isShufflerModalOpen()) {
+        closeShufflerModal(false);
+        pushScreenHistory('setup');
+        return;
+      }
       if (isSummaryReviewModalOpen()) {
         closeReviewModal(false);
         pushScreenHistory('summary');
