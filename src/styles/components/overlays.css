@@ -34,16 +34,71 @@
   opacity: 1;
 }
 
+/* 3-card fanned tabletop splash deck (animated via WAAPI springs) */
+.splash-deck {
+  position: relative;
+  width: 116px;
+  height: 86px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.splash-card-back {
+  position: absolute;
+  width: 56px;
+  height: 76px;
+  border-radius: 11px;
+  background: linear-gradient(155deg, #3a2b21 0%, #2d2119 56%, #231913 100%);
+  border: 1px solid rgba(216, 162, 82, 0.34);
+  padding: 5px;
+  box-shadow: 0 12px 24px -10px rgba(5, 3, 1, 0.65);
+  will-change: transform, opacity;
+  display: flex;
+}
+
+.splash-card-back-pattern {
+  flex: 1;
+  border-radius: 7px;
+  border: 1px solid rgba(243, 234, 216, 0.16);
+  background-image:
+    repeating-linear-gradient(
+      45deg,
+      rgba(243, 234, 216, 0.055) 0px,
+      rgba(243, 234, 216, 0.055) 1px,
+      transparent 1px,
+      transparent 8px
+    ),
+    repeating-linear-gradient(
+      -45deg,
+      rgba(243, 234, 216, 0.055) 0px,
+      rgba(243, 234, 216, 0.055) 1px,
+      transparent 1px,
+      transparent 8px
+    );
+}
+
+.splash-card-back-left {
+  transform: translate3d(-24px, 5px, 0) rotate(-13deg) scale(0.92);
+}
+
+.splash-card-back-right {
+  transform: translate3d(24px, 5px, 0) rotate(13deg) scale(0.92);
+}
+
 /* Tactile miniature matte sand paper card monogram */
 .splash-monogram {
-  width: 58px;
-  height: 76px;
+  position: relative;
+  z-index: 2;
+  width: 60px;
+  height: 78px;
   border-radius: 11px;
   background: linear-gradient(168deg, #dccfb3 0%, var(--paper) 55%, var(--paper-shade) 100%);
   border: 1px solid var(--paper-edge);
   padding: 5px;
   box-shadow: var(--shadow-card);
-  transform: rotate(-4deg);
+  transform: translate3d(0, -2px, 0) rotate(-2deg);
+  will-change: transform, opacity;
   display: flex;
 }
 
@@ -76,6 +131,35 @@
   white-space: nowrap;
   line-height: 1;
   color: var(--text-primary);
+}
+
+/* Card-inspired minimal — ◇ — divider */
+.splash-divider {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: min(140px, 48%);
+  margin-top: -6px;
+}
+
+.splash-divider-line {
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(90deg, transparent 0%, rgba(216, 162, 82, 0.45) 100%);
+}
+
+.splash-divider-line:last-child {
+  background: linear-gradient(90deg, rgba(216, 162, 82, 0.45) 0%, transparent 100%);
+}
+
+.splash-divider-diamond {
+  width: 6px;
+  height: 6px;
+  border: 1px solid var(--accent);
+  background-color: rgba(216, 162, 82, 0.28);
+  transform: rotate(45deg);
+  flex-shrink: 0;
 }
 
 .splash-bar-container {
@@ -618,4 +702,102 @@
 
 .shuffler-preview-bar.is-empty {
   color: var(--text-muted);
+}
+
+/* 7. HOW TO PLAY GUIDE MODAL (Shares .review-modal dark radial overlay & sheet) */
+.guide-modal-sheet {
+  max-width: 400px;
+}
+
+.guide-modal-body {
+  gap: 14px;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  -webkit-overflow-scrolling: touch;
+}
+
+.guide-section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.guide-section-title {
+  font-size: 10.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: var(--text-muted);
+}
+
+.guide-gesture-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.guide-gesture-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 11px;
+  border-radius: var(--radius-sm);
+  background-color: var(--surface-sunken);
+  border: 1px solid var(--border-subtle);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-primary);
+  line-height: 1.3;
+}
+
+.guide-gesture-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  flex-shrink: 0;
+}
+
+.guide-gesture-icon svg {
+  width: 15px;
+  height: 15px;
+}
+
+.guide-gesture-correct .guide-gesture-icon {
+  background-color: var(--act-correct-soft);
+  border: 1px solid var(--act-correct-border);
+  color: var(--act-correct);
+}
+
+.guide-gesture-forbidden .guide-gesture-icon {
+  background-color: var(--act-forbidden-soft);
+  border: 1px solid var(--act-forbidden-border);
+  color: var(--act-forbidden);
+}
+
+.guide-gesture-pass .guide-gesture-icon {
+  background-color: var(--act-pass-soft);
+  border: 1px solid var(--act-pass-border);
+  color: var(--act-pass);
+}
+
+.guide-rules-list {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding-left: 18px;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--text-muted);
+}
+
+.guide-rules-list li::marker {
+  color: var(--accent);
+}
+
+.guide-modal-footer {
+  grid-template-columns: 1fr;
 }

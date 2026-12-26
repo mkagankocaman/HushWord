@@ -45,6 +45,87 @@ let setupResizeObserver: ResizeObserver | null = null;
 let shufflerModalOpen = false;
 let activeShufflerModalAnim: CompositorAnimHandle | null = null;
 let activeShufflerSheetAnim: CompositorAnimHandle | null = null;
+let guideModalOpen = false;
+let activeGuideModalAnim: CompositorAnimHandle | null = null;
+let activeGuideSheetAnim: CompositorAnimHandle | null = null;
+
+function stopGuideModalAnimations(): void {
+  activeGuideModalAnim?.stop();
+  activeGuideModalAnim = null;
+  activeGuideSheetAnim?.stop();
+  activeGuideSheetAnim = null;
+}
+
+function openGuideModal(): void {
+  const modal = document.getElementById('guide-modal');
+  const sheet = document.getElementById('guide-modal-sheet');
+  if (!modal) return;
+
+  guideModalOpen = true;
+  stopGuideModalAnimations();
+  modal.classList.remove('hidden');
+
+  if (prefersReducedMotion()) {
+    modal.style.opacity = '1';
+    if (sheet) {
+      sheet.style.opacity = '1';
+      sheet.style.transform = 'none';
+    }
+    return;
+  }
+
+  activeGuideModalAnim = runFade(modal, 0, 1, 180, 'ease-out');
+  if (sheet) {
+    activeGuideSheetAnim = runSpring(
+      sheet,
+      { x: 0, y: 10, rot: 0, scale: 0.96, opacity: 0 },
+      { x: 0, y: 0, rot: 0, scale: 1, opacity: 1 },
+      { stiffness: 380, damping: 30 },
+    );
+  }
+}
+
+export function closeGuideModal(immediate = false): void {
+  const modal = document.getElementById('guide-modal');
+  const sheet = document.getElementById('guide-modal-sheet');
+  if (!modal) {
+    guideModalOpen = false;
+    return;
+  }
+  if (!guideModalOpen && modal.classList.contains('hidden')) return;
+  guideModalOpen = false;
+  stopGuideModalAnimations();
+
+  if (immediate || prefersReducedMotion()) {
+    modal.classList.add('hidden');
+    return;
+  }
+
+  const fadeHandle = runFade(modal, 1, 0, 150, 'ease-in');
+  activeGuideModalAnim = fadeHandle;
+
+  if (sheet) {
+    activeGuideSheetAnim = runWaapi(
+      sheet,
+      [
+        { transform: formatTransform({ x: 0, y: 0, rot: 0, scale: 1 }), opacity: 1 },
+        { transform: formatTransform({ x: 0, y: 0, rot: 0, scale: 0.97 }), opacity: 0 },
+      ],
+      { duration: 150, easing: 'ease-in', fill: 'forwards' },
+    );
+  }
+
+  void fadeHandle.finished.then(() => {
+    if (!guideModalOpen && activeGuideModalAnim === fadeHandle) {
+      stopGuideModalAnimations();
+      modal.classList.add('hidden');
+    }
+  });
+}
+
+export function isGuideModalOpen(): boolean {
+  return guideModalOpen;
+}
 
 function stopShufflerModalAnimations(): void {
   activeShufflerModalAnim?.stop();
@@ -670,6 +751,16 @@ export function applySetupLanguage(): void {
     'lbl-shuffler-input': t('shufflerInputLabel'),
     'btn-shuffler-cancel': t('reviewCancelBtn'),
     'btn-shuffler-apply': t('shufflerApplyBtn'),
+    'guide-modal-title': t('guideModalTitle'),
+    'guide-gestures-heading': t('guideGesturesHeading'),
+    'guide-gesture-correct-text': t('guideGestureCorrect'),
+    'guide-gesture-forbidden-text': t('guideGestureForbidden'),
+    'guide-gesture-pass-text': t('guideGesturePass'),
+    'guide-rules-heading': t('guideRulesHeading'),
+    'guide-rule-1': t('guideRule1'),
+    'guide-rule-2': t('guideRule2'),
+    'guide-rule-3': t('guideRule3'),
+    'btn-guide-done': t('guideDoneBtn'),
   };
 
   Object.entries(textMap).forEach(([id, text]) => {
@@ -683,12 +774,23 @@ export function applySetupLanguage(): void {
     'lbl-toggle-sound-setup': t('tooltipSoundSetup'),
     'lbl-toggle-haptics-setup': t('tooltipHapticsSetup'),
     'btn-reset-deck': t('tooltipResetDeck'),
+    'btn-open-guide': t('guideBtnTooltip'),
   };
 
   Object.entries(tooltipMap).forEach(([id, title]) => {
     const el = document.getElementById(id);
     if (el) el.title = title;
   });
+
+  const btnOpenGuide = document.getElementById('btn-open-guide');
+  if (btnOpenGuide) {
+    btnOpenGuide.setAttribute('aria-label', t('guideBtnTooltip'));
+  }
+
+  const btnGuideClose = document.getElementById('btn-guide-close');
+  if (btnGuideClose) {
+    btnGuideClose.setAttribute('aria-label', t('reviewCancelBtn'));
+  }
 
   // Update slider badges and fills
   const inputTime = document.getElementById('input-time') as HTMLInputElement | null;
@@ -822,6 +924,40 @@ export function initSetupScreen(callbacks: SetupScreenCallbacks): void {
     soundManager.playUiTick();
     void haptics.trigger('tick');
     openShufflerModal();
+  });
+
+  // How to Play guide modal
+  const btnOpenGuide = document.getElementById('btn-open-guide');
+  const guideModal = document.getElementById('guide-modal');
+  const btnGuideClose = document.getElementById('btn-guide-close');
+  const btnGuideDone = document.getElementById('btn-guide-done');
+
+  btnOpenGuide?.addEventListener('click', () => {
+    soundManager.playUiTick();
+    void haptics.trigger('tick');
+    openGuideModal();
+  });
+
+  const dismissGuide = (): void => {
+    soundManager.playUiTick();
+    void haptics.trigger('tick');
+    closeGuideModal(false);
+  };
+
+  btnGuideClose?.addEventListener('click', dismissGuide);
+  btnGuideDone?.addEventListener('click', dismissGuide);
+
+  guideModal?.addEventListener('click', (event) => {
+    if (event.target === guideModal) {
+      dismissGuide();
+    }
+  });
+
+  window.addEventListener('keydown', (event: KeyboardEvent) => {
+    if (event.key === 'Escape' && guideModalOpen) {
+      event.preventDefault();
+      dismissGuide();
+    }
   });
 
   const dismissShuffler = (): void => {

@@ -901,60 +901,74 @@ input[type="range"]::-moz-range-thumb {
   color: var(--act-correct);
 }
 
-/* Gameplay Tabletop Token Action Dock */
+/* Gameplay Unified Bottom Action Console (mirrors .play-top-console) */
 .btn-action-group {
-  display: flex;
-  justify-content: center;
-  align-items: flex-start;
-  gap: clamp(22px, 7.5vw, 40px);
-  padding: 2px 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  width: 100%;
+  background-color: var(--surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-ui);
+  box-shadow: var(--shadow-panel);
+  overflow: hidden;
   flex-shrink: 0;
 }
 
 .action-token {
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: flex-start;
-  min-width: 48px;
-  min-height: 44px;
-  padding: 0;
+  justify-content: center;
+  gap: 5px;
+  min-width: 0;
+  min-height: 62px;
+  padding: 10px 6px 9px;
   background: transparent;
   border: none;
-  border-radius: 12px;
   color: inherit;
   font-family: var(--font-body);
   cursor: pointer;
   touch-action: manipulation;
-  transition: opacity 0.16s ease;
+  transition: background-color 0.16s ease, opacity 0.16s ease;
+}
+
+.action-token::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 18%;
+  right: 18%;
+  height: 2px;
+  border-radius: 0 0 3px 3px;
+  opacity: 0.7;
+}
+
+.action-token + .action-token::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 1px;
+  height: 28px;
+  background-color: rgba(243, 234, 216, 0.1);
 }
 
 .action-token:focus-visible {
   outline: 2px solid var(--text-primary);
-  outline-offset: 3px;
+  outline-offset: -3px;
 }
 
 .action-token-disc {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border-radius: 50%;
-  background: linear-gradient(180deg, #2b2018 0%, #1f1711 100%);
-  border: 1.5px solid var(--border-strong);
-  box-shadow: 0 8px 18px -6px rgba(5, 3, 1, 0.62), 0 1px 0 rgba(243, 234, 216, 0.08) inset;
-  transition: transform 0.14s var(--ease-out), border-color 0.16s ease, background 0.16s ease;
-}
-
-.action-token--tabu .action-token-disc,
-.action-token--correct .action-token-disc {
-  width: clamp(50px, 13.5vw, 58px);
-  height: clamp(50px, 13.5vw, 58px);
-}
-
-.action-token--pass .action-token-disc {
-  width: clamp(44px, 11.5vw, 50px);
-  height: clamp(44px, 11.5vw, 50px);
-  margin-top: 4px;
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  border: 1px solid var(--border-subtle);
+  transition: transform 0.14s var(--ease-out), border-color 0.16s ease, background-color 0.16s ease;
 }
 
 .action-token-icon {
@@ -965,18 +979,17 @@ input[type="range"]::-moz-range-thumb {
   transition: color 0.16s ease;
 }
 
-.action-token--tabu .action-token-icon svg,
-.action-token--correct .action-token-icon svg {
-  width: 22px;
-  height: 22px;
+.action-token-icon svg {
+  width: 17px;
+  height: 17px;
 }
 
-.action-token--pass .action-token-icon svg {
-  width: 18px;
-  height: 18px;
+.action-token--tabu::after {
+  background-color: var(--act-forbidden);
 }
 
 .action-token--tabu .action-token-disc {
+  background-color: var(--act-forbidden-soft);
   border-color: var(--act-forbidden-border);
 }
 
@@ -984,12 +997,20 @@ input[type="range"]::-moz-range-thumb {
   color: var(--act-forbidden);
 }
 
+.action-token--tabu:hover {
+  background-color: rgba(209, 73, 91, 0.08);
+}
+
 .action-token--tabu:hover .action-token-disc {
-  background: linear-gradient(180deg, rgba(209, 73, 91, 0.2) 0%, #1f1711 100%);
   border-color: var(--act-forbidden);
 }
 
+.action-token--pass::after {
+  background-color: var(--act-pass);
+}
+
 .action-token--pass .action-token-disc {
+  background-color: var(--act-pass-soft);
   border-color: var(--act-pass-border);
 }
 
@@ -997,12 +1018,20 @@ input[type="range"]::-moz-range-thumb {
   color: var(--act-pass);
 }
 
+.action-token--pass:hover:not(.is-exhausted) {
+  background-color: rgba(224, 164, 58, 0.08);
+}
+
 .action-token--pass:hover:not(.is-exhausted) .action-token-disc {
-  background: linear-gradient(180deg, rgba(224, 164, 58, 0.18) 0%, #1f1711 100%);
   border-color: var(--act-pass);
 }
 
+.action-token--correct::after {
+  background-color: var(--act-correct);
+}
+
 .action-token--correct .action-token-disc {
+  background-color: var(--act-correct-soft);
   border-color: var(--act-correct-border);
 }
 
@@ -1010,24 +1039,30 @@ input[type="range"]::-moz-range-thumb {
   color: var(--act-correct);
 }
 
+.action-token--correct:hover {
+  background-color: rgba(127, 176, 105, 0.08);
+}
+
 .action-token--correct:hover .action-token-disc {
-  background: linear-gradient(180deg, rgba(127, 176, 105, 0.2) 0%, #1f1711 100%);
   border-color: var(--act-correct);
 }
 
 .action-token:active .action-token-disc {
-  transform: scale(0.91);
+  transform: scale(0.92);
 }
 
 /* Keep pointer events active when exhausted so clicking triggers no-pass nudge */
 .action-token--pass.is-exhausted {
-  opacity: 0.4;
+  opacity: 0.42;
+}
+
+.action-token--pass.is-exhausted::after {
+  opacity: 0.2;
 }
 
 .action-token--pass.is-exhausted .action-token-disc {
   border-color: var(--border-subtle);
-  background: var(--surface-sunken);
-  box-shadow: none;
+  background-color: var(--surface-sunken);
 }
 
 .action-token--pass.is-exhausted .action-token-icon {
@@ -1036,44 +1071,40 @@ input[type="range"]::-moz-range-thumb {
 
 .action-token-label {
   font-size: 11px;
-  font-weight: 600;
-  color: var(--text-muted);
-  margin-top: 6px;
+  font-weight: 700;
+  color: var(--text-primary);
   line-height: 1.15;
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+  letter-spacing: 0.01em;
+}
+
+.action-token--pass.is-exhausted .action-token-label {
+  color: var(--text-muted);
 }
 
 @media (max-height: 660px) {
-  .btn-action-group {
-    gap: clamp(18px, 6.5vw, 32px);
+  .action-token {
+    min-height: 54px;
+    padding: 8px 4px 7px;
+    gap: 4px;
   }
 
-  .action-token--tabu .action-token-disc,
-  .action-token--correct .action-token-disc {
-    width: 46px;
-    height: 46px;
+  .action-token-disc {
+    width: 28px;
+    height: 28px;
+    border-radius: 9px;
   }
 
-  .action-token--pass .action-token-disc {
-    width: 40px;
-    height: 40px;
-    margin-top: 3px;
-  }
-
-  .action-token--tabu .action-token-icon svg,
-  .action-token--correct .action-token-icon svg {
-    width: 20px;
-    height: 20px;
-  }
-
-  .action-token--pass .action-token-icon svg {
-    width: 16px;
-    height: 16px;
+  .action-token-icon svg {
+    width: 15px;
+    height: 15px;
   }
 
   .action-token-label {
     font-size: 10.5px;
-    margin-top: 4px;
   }
 }
 

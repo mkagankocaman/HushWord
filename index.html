@@ -20,11 +20,24 @@
   <!-- SPLASH SCREEN (body-level) -->
   <div id="splash-screen" role="status" aria-label="Loading HushWord">
     <div class="splash-inner">
-      <div class="splash-monogram" aria-hidden="true">
-        <div class="splash-monogram-inner">HW</div>
+      <div class="splash-deck" aria-hidden="true">
+        <div class="splash-card-back splash-card-back-left">
+          <div class="splash-card-back-pattern"></div>
+        </div>
+        <div class="splash-card-back splash-card-back-right">
+          <div class="splash-card-back-pattern"></div>
+        </div>
+        <div class="splash-monogram">
+          <div class="splash-monogram-inner">HW</div>
+        </div>
       </div>
       <div id="splash-logo" class="splash-logo">
         <h1 id="splash-title" class="splash-title">HUSHWORD</h1>
+      </div>
+      <div class="splash-divider" aria-hidden="true">
+        <span class="splash-divider-line"></span>
+        <span class="splash-divider-diamond"></span>
+        <span class="splash-divider-line"></span>
       </div>
       <div class="splash-bar-container" aria-hidden="true">
         <div id="splash-bar-fill" class="splash-bar-fill"></div>
@@ -164,6 +177,53 @@
     </div>
   </div>
 
+  <!-- HOW TO PLAY GUIDE MODAL (body-level) -->
+  <div id="guide-modal" class="review-modal guide-modal hidden" role="dialog" aria-modal="true" aria-labelledby="guide-modal-title">
+    <div id="guide-modal-sheet" class="review-modal-sheet guide-modal-sheet">
+      <header class="review-modal-header">
+        <div class="review-modal-title-row">
+          <h3 id="guide-modal-title" class="review-modal-title">How to Play</h3>
+          <button id="btn-guide-close" class="review-modal-close" type="button" aria-label="Close">
+            <span class="btn-icon-sm" data-icon="x"></span>
+          </button>
+        </div>
+      </header>
+
+      <div class="review-modal-body guide-modal-body">
+        <div class="guide-section">
+          <h4 id="guide-gestures-heading" class="guide-section-title">Swipe Controls</h4>
+          <ul class="guide-gesture-list">
+            <li class="guide-gesture-item guide-gesture-correct">
+              <span class="guide-gesture-icon" data-icon="arrowRight"></span>
+              <span id="guide-gesture-correct-text">Swipe right → Correct (+1)</span>
+            </li>
+            <li class="guide-gesture-item guide-gesture-forbidden">
+              <span class="guide-gesture-icon" data-icon="arrowLeft"></span>
+              <span id="guide-gesture-forbidden-text">Swipe left → Forbidden (-Penalty)</span>
+            </li>
+            <li class="guide-gesture-item guide-gesture-pass">
+              <span class="guide-gesture-icon" data-icon="arrowUpDown"></span>
+              <span id="guide-gesture-pass-text">Swipe up / down → Pass (0)</span>
+            </li>
+          </ul>
+        </div>
+
+        <div class="guide-section">
+          <h4 id="guide-rules-heading" class="guide-section-title">Core Rules</h4>
+          <ul class="guide-rules-list">
+            <li id="guide-rule-1">Describe the target word to your team without using any of the 5 forbidden words.</li>
+            <li id="guide-rule-2">Describers rotate each cycle; pick any eligible teammate on the Ready screen.</li>
+            <li id="guide-rule-3">Adjust any disputed words safely inside the round review modal after each turn.</li>
+          </ul>
+        </div>
+      </div>
+
+      <footer class="review-modal-footer guide-modal-footer">
+        <button id="btn-guide-done" class="btn btn-paper review-footer-btn" type="button">Got It</button>
+      </footer>
+    </div>
+  </div>
+
   <!-- MAIN APPLICATION CONTAINER -->
   <div id="app">
 
@@ -171,6 +231,9 @@
     <main id="screen-setup" class="screen">
       <header class="setup-logo-container">
         <h1 id="app-title-logo" class="setup-logo-title">HUSHWORD</h1>
+        <button id="btn-open-guide" class="btn-setup-guide" type="button" title="How to Play" aria-label="How to Play">
+          <span class="btn-icon-sm" data-icon="helpCircle"></span>
+        </button>
       </header>
 
       <div id="setup-scroll-wrap" class="setup-scroll-wrap">

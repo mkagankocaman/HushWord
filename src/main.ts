@@ -52,9 +52,11 @@ import {
 import { applyReadyLanguage, initReadyScreen, renderReadyScreen } from './ui/screens/ready';
 import {
   applySetupLanguage,
+  closeGuideModal,
   closeShufflerModal,
   flushSetupFormSave,
   initSetupScreen,
+  isGuideModalOpen,
   isShufflerModalOpen,
   loadSetupFormFromStorage,
   updateDeckCountUI,
@@ -144,6 +146,7 @@ function cleanupLegacyServiceWorkers(): void {
 function showScreen(screenName: ScreenName, pushHistory = true): void {
   if (screenName !== 'setup') {
     closeShufflerModal(true);
+    closeGuideModal(true);
   }
   gameState.currentScreen = screenName;
 
@@ -183,6 +186,7 @@ function applyAllLanguageUI(): void {
 
 function exitToSetupMenu(): void {
   closeShufflerModal(true);
+  closeGuideModal(true);
   closeReviewModal(true);
   hideCountdownOverlay();
   hidePauseOverlay(true);
@@ -335,6 +339,11 @@ async function bootstrap(): Promise<void> {
       pushScreenHistory('play');
     },
     onBackToSetup: () => {
+      if (isGuideModalOpen()) {
+        closeGuideModal(false);
+        pushScreenHistory('setup');
+        return;
+      }
       if (isShufflerModalOpen()) {
         closeShufflerModal(false);
         pushScreenHistory('setup');

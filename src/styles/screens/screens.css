@@ -6,13 +6,43 @@
    1. SETUP SCREEN
    -------------------------------------------------------------------------- */
 .setup-logo-container {
+  position: relative;
   container-type: inline-size;
   width: 100%;
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: clamp(6px, 1.5dvh, 14px) 0 clamp(2px, 0.8dvh, 8px);
+  padding: clamp(6px, 1.5dvh, 14px) 38px clamp(2px, 0.8dvh, 8px);
   flex-shrink: 0;
+}
+
+.btn-setup-guide {
+  position: absolute;
+  right: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  background-color: var(--surface);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.btn-setup-guide:hover {
+  background-color: var(--surface-elevated);
+  color: var(--text-primary);
+  border-color: var(--border-strong);
+}
+
+.btn-setup-guide:focus-visible {
+  outline: 2px solid var(--text-primary);
+  outline-offset: 2px;
 }
 
 .setup-logo-title {

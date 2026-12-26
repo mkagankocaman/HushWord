@@ -1,8 +1,11 @@
 import {
   createElement,
+  ArrowLeft,
   ArrowRight,
+  ArrowUpDown,
   Check,
   ChevronDown,
+  CircleHelp,
   Clock,
   Flag,
   Home,
@@ -32,9 +35,12 @@ import {
 } from 'lucide';
 
 const ICONS = {
+  arrowLeft: ArrowLeft,
   arrowRight: ArrowRight,
+  arrowUpDown: ArrowUpDown,
   check: Check,
   chevronDown: ChevronDown,
+  helpCircle: CircleHelp,
   clock: Clock,
   flag: Flag,
   home: Home,

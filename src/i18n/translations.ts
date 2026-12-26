@@ -126,6 +126,19 @@ export interface TranslationDict {
   playerStatsTitle: string;
   pointsSuffix: string;
   newGameBtn: string;
+
+  // How to Play Guide Modal
+  guideBtnTooltip: string;
+  guideModalTitle: string;
+  guideGesturesHeading: string;
+  guideGestureCorrect: string;
+  guideGestureForbidden: string;
+  guideGesturePass: string;
+  guideRulesHeading: string;
+  guideRule1: string;
+  guideRule2: string;
+  guideRule3: string;
+  guideDoneBtn: string;
 }
 
 export type TranslationKey = keyof TranslationDict;
@@ -261,6 +274,19 @@ export const TRANSLATIONS: Record<Language, TranslationDict> = {
     playerStatsTitle: 'Oyuncu İstatistikleri',
     pointsSuffix: 'Puan',
     newGameBtn: 'Yeni Oyun Başlat',
+
+    // How to Play Guide Modal
+    guideBtnTooltip: 'Nasıl Oynanır?',
+    guideModalTitle: 'Nasıl Oynanır?',
+    guideGesturesHeading: 'Kaydırma Yönleri',
+    guideGestureCorrect: 'Sağa kaydır → Doğru (+1)',
+    guideGestureForbidden: 'Sola kaydır → Yasak (-Ceza)',
+    guideGesturePass: 'Yukarı / aşağı kaydır → Pas (0)',
+    guideRulesHeading: 'Temel Kurallar',
+    guideRule1: '5 yasaklı kelimeyi kullanmadan ana kelimeyi takımına anlat.',
+    guideRule2: 'Anlatıcılar her döngüde sırayla değişir; Hazır ekranından henüz anlatmamış kişi seçilebilir.',
+    guideRule3: 'Tur sonunda oynanan kelimeleri korumalı düzenleme ekranından güncelleyebilirsin.',
+    guideDoneBtn: 'Anladım',
   },
 
   en: {
@@ -393,6 +419,19 @@ export const TRANSLATIONS: Record<Language, TranslationDict> = {
     playerStatsTitle: 'Player Stats',
     pointsSuffix: 'Pts',
     newGameBtn: 'Start New Game',
+
+    // How to Play Guide Modal
+    guideBtnTooltip: 'How to Play',
+    guideModalTitle: 'How to Play',
+    guideGesturesHeading: 'Swipe Controls',
+    guideGestureCorrect: 'Swipe right → Correct (+1)',
+    guideGestureForbidden: 'Swipe left → Forbidden (-Penalty)',
+    guideGesturePass: 'Swipe up / down → Pass (0)',
+    guideRulesHeading: 'Core Rules',
+    guideRule1: 'Describe the target word to your team without using any of the 5 forbidden words.',
+    guideRule2: 'Describers rotate each cycle; pick any eligible teammate on the Ready screen.',
+    guideRule3: 'Adjust any disputed words safely inside the round review modal after each turn.',
+    guideDoneBtn: 'Got It',
   },
 };
 
